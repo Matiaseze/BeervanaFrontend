@@ -2,7 +2,7 @@ import api from './api';
 
 export const verCarrito = () => api.get('/carrito');
 
-export const sincronizarCarrito = (items) => api.post('/carrito/sincronizar', { items });
+export const sincronizarCarrito = (items, revision) => api.post('/carrito/sincronizar', { items, revision });
 
 // POST, no DELETE: la ruta en Laravel es Route::post('/carrito/limpiar', ...).
 // Con DELETE el backend respondía 405 y el carrito solo se limpiaba en el

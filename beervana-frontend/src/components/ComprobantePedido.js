@@ -1,3 +1,4 @@
+import CargaPedido from './CargaPedido';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -32,41 +33,70 @@ function ComprobantePedido() {
 
   useEffect(() => {
     let vigente = true;
+    let consultando = false;
+    let finalizado = false;
+    setCargando(true);
+    setError(null);
+    setPedido(null);
 
-    obtenerPedido(codigo)
-      .then(res => {
-        if (! vigente) return;
+    const consultar = async (inicial = false) => {
+      if (!vigente || finalizado || consultando || (!inicial && document.hidden)) return;
+      consultando = true;
 
-        // El comprobante sirve para ir a pagar. Si el pedido ya se cobró, se
-        // canceló o venció, no hay nada que presentar: se saca de pantalla en
-        // vez de dejarlo accesible recargando la página.
-        if (! ['pendiente', 'confirmado'].includes(res.data.estado)) {
-          const motivo = res.data.estado === 'pagado'
-            ? 'Ese pedido ya fue pagado. Su factura está en «Compras».'
-            : `Ese pedido ya no está vigente (${res.data.estado}).`;
-          toast.info(motivo);
+      try {
+        const { data } = await obtenerPedido(codigo);
+        if (!vigente) return;
+
+        if (data.estado === 'pagado' && data.factura?.id) {
+          finalizado = true;
+          navigate(`/facturas/${data.factura.id}`, { replace: true });
+          return;
+        }
+
+        if (data.estado === 'pagado') {
+          setCargando(true);
+          return;
+        }
+
+        if (data.estado === 'pendiente') {
+          finalizado = true;
+          navigate(`/pedidos/${codigo}`, { replace: true });
+          return;
+        }
+
+        if (data.estado !== 'confirmado') {
+          finalizado = true;
+          toast.info(`Ese pedido ya no está vigente (${data.estado}).`);
           navigate('/compras', { replace: true });
           return;
         }
 
-        setPedido(res.data);
-      })
-      .catch(err => {
-        console.error('No se pudo cargar el pedido:', err);
-        if (vigente) setError('No encontramos ese pedido.');
-      })
-      .finally(() => { if (vigente) setCargando(false); });
+        setPedido(data);
+        setError(null);
+        setCargando(false);
+      } catch {
+        if (vigente && inicial) {
+          setError('No pudimos cargar el pedido.');
+          setCargando(false);
+        }
+      } finally {
+        consultando = false;
+      }
+    };
 
-    return () => { vigente = false; };
+    consultar(true);
+    const actualizar = () => consultar();
+    const intervalo = window.setInterval(actualizar, 5000);
+    document.addEventListener('visibilitychange', actualizar);
+
+    return () => {
+      vigente = false;
+      window.clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', actualizar);
+    };
   }, [codigo, navigate]);
 
-  if (cargando) {
-    return (
-      <div className="factura-fondo">
-        <div className="container py-5 text-center">Cargando tu comprobante...</div>
-      </div>
-    );
-  }
+  if (cargando) return <CargaPedido mensaje="Cargando tu comprobante…" />;
 
   if (error || !pedido) {
     return (

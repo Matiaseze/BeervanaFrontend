@@ -1,251 +1,207 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Package, FileText } from 'react-feather';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, Calendar, FileText, Package } from 'react-feather';
 import { toast } from 'react-toastify';
 import { listarPedidos, cancelarPedido } from '../services/pedidos';
 import { obtenerFacturas } from '../services/factura';
 import { useCart } from '../CartContext';
-import Footer from '../components/Footer';
+import Footer from './Footer';
+import useActualizarPedidos from '../hooks/useActualizarPedidos';
+import './Compras.css';
 
-const chocolate = '#7b4b32';
-
-const ETIQUETA_ESTADO = {
-  pendiente: { texto: 'Sin confirmar', clase: 'bg-secondary' },
-  confirmado: { texto: 'Esperando pago en el local', clase: 'bg-warning text-dark' },
-  pagado: { texto: 'Pagado', clase: 'bg-success' },
-  cancelado: { texto: 'Cancelado', clase: 'bg-secondary' },
-  vencido: { texto: 'Reserva vencida', clase: 'bg-danger' },
+const ESTADOS = {
+  pendiente: 'Pendiente de pago online',
+  confirmado: 'Esperando pago en el local',
+  pagado: 'Pagado',
+  cancelado: 'Cancelado',
+  vencido: 'Reserva vencida',
 };
 
-function Compras() {
+const FILTROS = [
+  ['todos', 'Todos'],
+  ['pendientes', 'Pendientes'],
+  ['pagados', 'Pagados'],
+  ['cerrados', 'Cancelados y vencidos'],
+];
+
+const moneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
+const fecha = value => {
+  const date = new Date(value);
+  return value && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('es-AR') : 'Fecha no disponible';
+};
+
+export default function Compras() {
   const [pedidos, setPedidos] = useState([]);
   const [facturas, setFacturas] = useState([]);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState('');
   const [procesando, setProcesando] = useState(null);
-  const navigate = useNavigate();
-  // Para que el botón del Navbar deje de ofrecer un pedido que ya se resolvió
+  const [filtro, setFiltro] = useState('todos');
+  const [busqueda, setBusqueda] = useState('');
   const { refrescarPedidoPendiente } = useCart();
 
-  const cargar = useCallback(async () => {
-    try {
-      setError(null);
-      const [resPedidos, resFacturas] = await Promise.all([listarPedidos(), obtenerFacturas()]);
-      setPedidos(resPedidos.data);
-      setFacturas(resFacturas.data);
-    } catch (err) {
-      console.error('No se pudieron cargar las compras:', err);
-      setError('No pudimos cargar tus compras.');
-    } finally {
-      setCargando(false);
+  const consultas = useRef({ ultima: 0 });
+  const consultaCompleta = useRef(false);
+  const estadosPendientes = useRef(null);
+
+  const cargar = useCallback(async (enSegundoPlano = false) => {
+    if (enSegundoPlano && consultaCompleta.current) return;
+    const consulta = ++consultas.current.ultima;
+    if (!enSegundoPlano) {
+      consultaCompleta.current = true;
+      setCargando(true);
+      setError('');
     }
-  }, []);
+
+    try {
+      const [resPedidos, resFacturas] = await Promise.all([
+        listarPedidos(),
+        enSegundoPlano ? null : obtenerFacturas(),
+      ]);
+      if (consulta !== consultas.current.ultima) return;
+      const pendientes = resPedidos.data
+        .filter(pedido => ['pendiente', 'confirmado'].includes(pedido.estado))
+        .map(pedido => pedido.id).sort().join(',');
+      if (enSegundoPlano && pendientes !== estadosPendientes.current) {
+        void refrescarPedidoPendiente();
+      }
+      estadosPendientes.current = pendientes;
+      setPedidos(resPedidos.data);
+      if (resFacturas) setFacturas(resFacturas.data);
+    } catch {
+      if (!enSegundoPlano && consulta === consultas.current.ultima) {
+        setError('No pudimos cargar tus compras. Intentá nuevamente.');
+      }
+    } finally {
+      if (!enSegundoPlano && consulta === consultas.current.ultima) {
+        consultaCompleta.current = false;
+        setCargando(false);
+      }
+    }
+  }, [refrescarPedidoPendiente]);
 
   useEffect(() => {
+    const seguimiento = consultas.current;
     cargar();
+    return () => {
+      seguimiento.ultima++;
+      consultaCompleta.current = false;
+    };
   }, [cargar]);
+  const actualizar = useCallback(() => cargar(true), [cargar]);
+  useActualizarPedidos(actualizar);
 
-  const handleCancelar = async (pedido) => {
+  const cancelar = async pedido => {
+    if (!window.confirm('¿Cancelar este pedido y liberar los productos reservados?')) return;
+    setProcesando(pedido.id);
     try {
-      setProcesando(pedido.id);
       await cancelarPedido(pedido.codigo);
-      toast.success('Tu Pedido fue cancelado');
-      await Promise.all([cargar(), refrescarPedidoPendiente()]);
+      toast.success('Pedido cancelado.');
+      await cargar();
+      // La cancelación ya se confirmó aunque falle la actualización del navbar.
+      try { await refrescarPedidoPendiente(); } catch {}
     } catch (err) {
-      const datos = err.response?.data;
-      toast.error(datos?.error || datos?.message || 'No se pudo cancelar el pedido');
+      toast.error(err.response?.data?.error || err.response?.data?.message || 'No se pudo cancelar el pedido.');
     } finally {
       setProcesando(null);
     }
   };
 
-  // Solo los pendientes vigentes se pueden pagar o cancelar. El backend informa
-  // como 'vencido' un pendiente cuya reserva ya caducó, aunque en la base siga
-  // figurando pendiente.
-  const pendientes = pedidos.filter((p) => ['pendiente', 'confirmado'].includes(p.estado));
-  const historial = pedidos.filter(
-    (p) => !['pendiente', 'confirmado', 'pagado'].includes(p.estado)
-  );
-
-  const fondo = { background: 'linear-gradient(to right,rgb(218, 178, 139), #e7caae)', minHeight: '100vh', padding: '2rem' };
-
-  if (cargando) {
-    return (
-      <div style={fondo}>
-        <div className="container py-5 text-center">Cargando tus compras...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <>
-        <div style={fondo}>
-          <div className="container py-5 text-center">
-            <p style={{ color: chocolate }}>{error}</p>
-            <button className="btn" style={{ border: `2px solid ${chocolate}`, color: chocolate }} onClick={cargar}>
-              Reintentar
-            </button>
-          </div>
-        </div>
-        <Footer />
-      </>
-    );
-  }
+  const entradas = pedidos.map(pedido => ({
+    ...pedido,
+    clave: `pedido-${pedido.id}`,
+    facturaId: pedido.factura?.id ?? facturas.find(f => String(f.pedido_id ?? f.pedido?.id) === String(pedido.id))?.id,
+  }));
+  // Las facturas anteriores al modelo de pedidos también siguen accesibles.
+  const ids = new Set(pedidos.map(p => String(p.id)));
+  facturas.forEach(factura => {
+    const pedidoId = factura.pedido_id ?? factura.pedido?.id;
+    if (pedidoId != null && ids.has(String(pedidoId))) return;
+    entradas.push({
+      clave: `factura-${factura.id}`,
+      codigo: factura.pedido?.codigo,
+      estado: 'pagado',
+      facturaId: factura.id,
+      created_at: factura.fecha ?? factura.created_at,
+      precio_total: factura.precio_total,
+      items: factura.pedido?.items,
+    });
+  });
+  entradas.sort((a, b) => (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0));
+  const visibles = entradas.filter(entrada => {
+    const pendiente = ['pendiente', 'confirmado'].includes(entrada.estado);
+    if (filtro === 'pendientes' && !pendiente) return false;
+    if (filtro === 'pagados' && entrada.estado !== 'pagado') return false;
+    if (filtro === 'cerrados' && !['cancelado', 'vencido'].includes(entrada.estado)) return false;
+    return String(entrada.codigo ?? `Factura #${entrada.facturaId}`).toLowerCase().includes(busqueda.trim().toLowerCase());
+  });
 
   return (
     <>
-      <div style={fondo}>
-        <div className="container py-5">
-          <h2 className="mb-4" style={{ color: chocolate }}>Mis compras</h2>
+      <main className="bv-purchases">
+        <div className="bv-purchases-container">
+          <h1>Mis compras</h1>
+          <p>Tus pedidos y comprobantes, en un solo lugar.</p>
+          <div className="bv-purchases-filters" role="group" aria-label="Filtrar por estado">
+            {FILTROS.map(([valor, etiqueta]) => (
+              <button type="button" key={valor} aria-pressed={filtro === valor}
+                onClick={() => setFiltro(valor)}>{etiqueta}</button>
+            ))}
+          </div>
+          <label className="bv-purchases-search">
+            <Search size={20} aria-hidden="true" />
+            <span className="visually-hidden">Buscar por código de pedido</span>
+            <input type="search" placeholder="Buscar por código de pedido" value={busqueda}
+              onChange={event => setBusqueda(event.target.value)} />
+          </label>
 
-          {/* ── Pedidos esperando pago ─────────────────────────────────── */}
-          {pendientes.length > 0 && (
-            <section className="mb-5">
-              <h4 className="d-flex align-items-center gap-2" style={{ color: chocolate }}>
-                <Package size={20} /> Pedidos pendientes de pago
-              </h4>
-              <p className="text-muted">
-                Atencion: Los productos de estos pedidos se reservan por un tiempo limitado.
-                Si no los pagas antes de que caduque la reserva, el pedido se cancelará automáticamente.
-                Para abonar, presentá el comprobante con su código en el local.
-              </p>
-
-              {pendientes.map((pedido) => (
-                <div key={pedido.id} className="card mb-3">
-                  <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                      <div>
-                        <h6 className="mb-1">Pedido {pedido.codigo}</h6>
-                        <span className={`badge ${ETIQUETA_ESTADO[pedido.estado].clase}`}>
-                          {ETIQUETA_ESTADO[pedido.estado].texto}
-                        </span>
-                        {pedido.expira_en && (
-                          <small className="d-block text-muted mt-1">
-                            Vence el {new Date(pedido.expira_en).toLocaleString()}
-                          </small>
-                        )}
-                      </div>
-                      <div className="text-end">
-                        <div className="fw-bold fs-5">${parseFloat(pedido.precio_total).toFixed(2)}</div>
-                        <small className="text-muted">
-                          {pedido.metodo_entrega === 'retiro' ? 'Retiro en el local' : 'Envío a domicilio'}
-                        </small>
-                      </div>
-                    </div>
-
-                    <ul className="list-unstyled mt-3 mb-3">
-                      {pedido.items.map((item) => (
-                        <li key={item.id}>
-                          {item.cantidad} × {item.cerveza.nombre} — ${parseFloat(item.subtotal).toFixed(2)}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="d-flex gap-2">
-                      <button
-                        className="btn"
-                        style={{ backgroundColor: chocolate, color: 'white' }}
-                        onClick={() => navigate(`/pedidos/${pedido.codigo}/comprobante`)}
-                        disabled={procesando === pedido.id}
-                      >
-                        Ver comprobante
-                      </button>
-                      <button
-                        className="btn btn-outline-secondary"
-                        onClick={() => handleCancelar(pedido)}
-                        disabled={procesando === pedido.id}
-                      >
-                        Cancelar pedido
-                      </button>
-                    </div>
-                  </div>
+          {cargando ? <p role="status">Cargando tus compras…</p> : error ? (
+            <div role="alert"><p>{error}</p><button type="button" className="bv-purchase-button" onClick={() => cargar()}>Reintentar</button></div>
+          ) : (
+            <>
+              <p className="bv-purchases-count" role="status">{visibles.length} resultados</p>
+              {!visibles.length && (
+                <div className="bv-purchases-empty">
+                  <Package size={32} aria-hidden="true" />
+                  <p>{entradas.length ? 'No encontramos pedidos con esos filtros.' : 'Todavía no tenés compras ni pedidos.'}</p>
+                  <Link className="bv-purchase-button" to="/productos">Explorar cervezas</Link>
                 </div>
-              ))}
-            </section>
-          )}
-
-          {/* ── Facturas: compras concretadas ──────────────────────────── */}
-          <section className="mb-5">
-            <h4 className="d-flex align-items-center gap-2" style={{ color: chocolate }}>
-              <FileText size={20} /> Compras realizadas
-            </h4>
-
-            {facturas.length === 0 ? (
-              <div className="text-center py-4">
-                <p style={{ color: chocolate }}>Todavía no hiciste ninguna compra.</p>
-                <button
-                  className="btn"
-                  style={{ border: `2px solid ${chocolate}`, color: chocolate }}
-                  onClick={() => navigate('/productos')}
-                >
-                  Ver productos
-                </button>
+              )}
+              <div className="bv-purchases-list">
+                {visibles.map(pedido => {
+                  const activo = ['pendiente', 'confirmado'].includes(pedido.estado);
+                  const ocupado = procesando === pedido.id && procesando !== null;
+                  return (
+                    <article className="bv-purchase" key={pedido.clave}>
+                      <div className="bv-purchase-code">
+                        <span>{pedido.codigo ? 'Pedido' : 'Factura'}</span>
+                        <h2>{pedido.codigo ?? `#${pedido.facturaId}`}</h2>
+                      </div>
+                      <div className="bv-purchase-status">
+                        <span className={`bv-purchase-badge bv-purchase-${pedido.estado}`}>{ESTADOS[pedido.estado] ?? pedido.estado}</span>
+                        {activo && pedido.expira_en && <small>Reserva hasta el {new Date(pedido.expira_en).toLocaleString('es-AR')}</small>}
+                      </div>
+                      <div className="bv-purchase-info">
+                        <span><Calendar size={16} aria-hidden="true" />{fecha(pedido.created_at)}</span>
+                        {Array.isArray(pedido.items) && <span><Package size={16} aria-hidden="true" />{pedido.items.length} productos distintos</span>}
+                        <strong>Total {moneda.format(pedido.precio_total)}</strong>
+                      </div>
+                      <div className="bv-purchase-actions">
+                        {activo && <Link className="bv-purchase-button bv-purchase-primary" to={`/pedidos/${pedido.codigo}`}>Continuar pago</Link>}
+                        {pedido.estado === 'confirmado' && <Link className="bv-purchase-button" to={`/pedidos/${pedido.codigo}/comprobante`}><FileText size={16} aria-hidden="true" />Ver comprobante</Link>}
+                        {pedido.facturaId != null && <Link className="bv-purchase-button" to={`/facturas/${pedido.facturaId}`}><FileText size={16} aria-hidden="true" />Ver factura</Link>}
+                        {pedido.codigo && <Link className="bv-purchase-button" to={`/pedidos/${pedido.codigo}`}>Ver detalle</Link>}
+                        {activo && <button type="button" className="bv-purchase-button bv-purchase-danger" disabled={ocupado} onClick={() => cancelar(pedido)}>{ocupado ? 'Cancelando…' : 'Cancelar pedido'}</button>}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
-            ) : (
-              facturas.map((factura) => (
-                <div key={factura.id} className="card mb-3">
-                  <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                      <div>
-                        <h6 className="mb-1">Factura #{factura.id}</h6>
-                        <small className="text-muted">
-                          {new Date(factura.fecha).toLocaleDateString()} ·{' '}
-                          {factura.pedido?.metodo_entrega === 'retiro'
-                            ? 'Retiro en el local'
-                            : 'Envío a domicilio'}
-                        </small>
-                      </div>
-                      <div className="text-end">
-                        <div className="fw-bold fs-5">
-                          ${parseFloat(factura.precio_total).toFixed(2)}
-                        </div>
-                        <button
-                          className="btn btn-sm btn-link p-0"
-                          style={{ color: chocolate }}
-                          onClick={() => navigate(`/facturas/${factura.id}`)}
-                        >
-                          Ver factura
-                        </button>
-                      </div>
-                    </div>
-
-                    <ul className="list-unstyled mt-3 mb-0">
-                      {(factura.pedido?.items ?? []).map((item) => (
-                        <li key={item.id}>
-                          {item.cantidad} × {item.cerveza.nombre} — ${parseFloat(item.subtotal).toFixed(2)}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))
-            )}
-          </section>
-
-          {/* ── Pedidos que no llegaron a concretarse ──────────────────── */}
-          {historial.length > 0 && (
-            <section>
-              <h5 style={{ color: chocolate }}>Pedidos cancelados o vencidos</h5>
-              <ul className="list-group">
-                {historial.map((pedido) => (
-                  <li key={pedido.id} className="list-group-item d-flex justify-content-between align-items-center">
-                    <span>
-                      Pedido #{pedido.id} · ${parseFloat(pedido.precio_total).toFixed(2)}
-                    </span>
-                    <span className={`badge ${ETIQUETA_ESTADO[pedido.estado].clase}`}>
-                      {ETIQUETA_ESTADO[pedido.estado].texto}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
+            </>
           )}
         </div>
-      </div>
+      </main>
       <Footer />
     </>
   );
 }
-
-export default Compras;

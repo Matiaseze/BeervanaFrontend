@@ -1,0 +1,20 @@
+.bv-mis-datos {
+  min-height: 55vh;
+  padding: clamp(24px, 5vw, 64px) 16px;
+  background: #f7f1e7;
+  color: #342820;
+}
+
+.bv-mis-datos section {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid #d9c8b2;
+  border-radius: 12px;
+  background: #fffaf2;
+  overflow-wrap: anywhere;
+}
+
+.bv-mis-datos h1 { margin: 0 0 20px; }
+.bv-mis-datos dl, .bv-mis-datos dd { margin: 0; }
+.bv-mis-datos dl div + div { margin-top: 16px; }

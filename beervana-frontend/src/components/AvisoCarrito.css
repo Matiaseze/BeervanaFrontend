@@ -1,0 +1,91 @@
+.bv-cart-notice-slot {
+  position: fixed;
+  z-index: 1080;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + min(2.5cm, 12dvh));
+  width: min(400px, 100% - max(12px, env(safe-area-inset-left)) - max(12px, env(safe-area-inset-right)));
+  pointer-events: none;
+}
+
+.bv-cart-notice,
+.Toastify__toast.bv-toast {
+  color: #342820;
+  background: #fffaf2;
+  border: 1px solid #e2cdb1;
+  border-radius: 18px;
+  box-shadow: 0 6px 20px #34282026;
+}
+
+.bv-cart-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 86px;
+  padding: 15px 16px;
+}
+
+.bv-cart-notice-icon {
+  flex: 0 0 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #f8dca8;
+  color: #65452e;
+}
+
+.bv-cart-notice-copy {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.06rem;
+  line-height: 1.25;
+}
+
+.bv-cart-notice-close {
+  display: grid;
+  flex: 0 0 36px;
+  height: 36px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #65452e;
+  pointer-events: auto;
+}
+
+.bv-cart-notice-close:hover,
+.bv-cart-notice-close:focus-visible { background: #f2e4d1; }
+
+.bv-cart-notice-copy span { color: #65452e; }
+
+.Toastify__toast-container--top-right { --toastify-toast-width: 380px; }
+
+.Toastify__toast.bv-toast {
+  min-height: 76px;
+  padding: 14px 18px;
+  font-size: 1rem;
+  --toastify-icon-color-success: #92601d;
+  --toastify-color-progress-success: #c58932;
+}
+
+.bv-cart-notice-in { animation: bv-cart-notice-enter 400ms cubic-bezier(.25, .46, .45, .94) both; }
+.bv-cart-notice-out { animation: bv-cart-notice-exit 150ms ease-in both; }
+
+@keyframes bv-cart-notice-enter {
+  from { opacity: 0; transform: translate(100%, -100%); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes bv-cart-notice-exit {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(8px) scale(.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-cart-notice-in,
+  .bv-cart-notice-out { animation-duration: 1ms; }
+}

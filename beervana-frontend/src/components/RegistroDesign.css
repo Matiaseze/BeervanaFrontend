@@ -1,0 +1,104 @@
+.bv-register-page { background:#fff09b; padding:clamp(20px,4vw,48px) 16px; color:#35271f; font-family:Arial,sans-serif; }
+.bv-register-page *, .bv-register-page *::before, .bv-register-page *::after { box-sizing:border-box; }
+.bv-register-card { width:100%; max-width:1060px; margin:auto; display:grid; grid-template-columns:.9fr 1fr; background:#fffcee; border:1px solid #cfae88; border-radius:18px; overflow:hidden; box-shadow:0 10px 32px #35271f14; }
+.bv-register-art { background:linear-gradient(180deg,#21170c45,#21170cbf),url('../assets/registro3.webp') center/cover; display:flex; align-items:flex-end; padding:40px; color:#fff4df; min-width:0; }
+.bv-register-art h2 { font-family:Georgia,serif; font-size:clamp(2rem,3vw,3rem); line-height:1.15; margin:16px 0; }
+.bv-register-art span { letter-spacing:.18em; font-weight:bold; }
+.bv-register-content { padding:clamp(24px,4vw,44px); min-width:0; }
+.bv-register-content h1 { font:700 clamp(2rem,3vw,2.65rem)/1.15 Georgia,serif; color:#212529; margin:0 0 12px; }
+.bv-register-intro { color:#6e6258; line-height:1.5; margin:0 0 24px; }
+.bv-register-field { margin-bottom:18px; }
+.bv-register-field label { display:block; font-weight:600; font-size:.95rem; margin-bottom:7px; }
+.bv-register-field input { display:block; width:100%; min-width:0; min-height:48px; border:1px solid #cbbdaf; border-radius:8px; padding:11px 13px; background:#fffcee; color:#35271f; font-size:1rem; transition:border-color .15s,box-shadow .15s; }
+.bv-register-field input:focus { outline:none; border-color:#bd7c13; box-shadow:0 0 0 3px #f0ad3238; }
+.bv-register-field input[aria-invalid="true"] { border-color:#a12c21; }
+.bv-password-wrap { position:relative; }
+.bv-password-wrap input { padding-right:52px; }
+.bv-password-toggle { position:absolute; top:2px; right:3px; width:44px; height:44px; border:0; border-radius:6px; display:flex; justify-content:center; align-items:center; background:transparent; color:#65452e; cursor:pointer; }
+.bv-password-toggle:hover { background:#f0ad3226; }
+.bv-field-help,.bv-field-error { display:block; font-size:.83rem; line-height:1.4; margin-top:6px; }
+.bv-field-help { color:#70665e; }
+.bv-field-error { color:#a12c21; }
+.bv-register-terms { display:flex; align-items:flex-start; gap:10px; margin-top:8px; }
+.bv-register-terms input { appearance:none; flex:0 0 22px; width:22px; height:22px; margin:2px 0 0; background:#fdee97; border:1px solid #9f846b; border-radius:4px; cursor:pointer; }
+.bv-register-terms input:checked { background-color:#f0ad32; border-color:#bd7c13; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m4 10 4 4 8-8' fill='none' stroke='%2335271f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.bv-register-terms label { line-height:1.6; font-size:.9rem; }
+.bv-register-page a { color:#686923; text-decoration:underline; text-underline-offset:3px; }
+.bv-register-page a:hover { color:#8c5918; }
+.bv-register-submit { width:100%; min-height:48px; margin-top:24px; padding:12px 18px; background:#f0ad32; color:#212529; border:1px solid #d89620; border-radius:8px; font-size:1rem; font-weight:700; cursor:pointer; transition:background-color .15s; }
+.bv-register-submit:hover:not(:disabled) { background:#d99720; }
+.bv-register-submit:active:not(:disabled) { background:#cc8c1b; }
+.bv-register-submit:disabled { opacity:.65; cursor:wait; }
+.bv-register-page button:focus-visible,.bv-register-page a:focus-visible,.bv-register-terms input:focus-visible { outline:3px solid #bd7c13; outline-offset:3px; }
+.bv-register-login { text-align:center; font-size:.9rem; margin:20px 0 0; line-height:1.6; }
+.bv-register-login a { font-weight:600; }
+.bv-register-alert { padding:12px; margin-bottom:18px; background:#fff0eb; border:1px solid #dca89c; border-radius:8px; color:#8e2d22; overflow-wrap:anywhere; }
+@media(max-width:767px) { .bv-register-card { grid-template-columns:minmax(0,1fr); max-width:520px; } .bv-register-art { display:none; } .bv-register-content { padding:28px 22px; } }
+@media(max-width:359px) { .bv-register-page { padding:16px 10px; } .bv-register-content { padding:24px 16px; } }
+@media(prefers-reduced-motion:reduce) { .bv-register-page * { transition:none!important; } }
+.bv-register-content h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.bv-register-field label {
+  font-family: 'Bebas Neue', sans-serif;
+  font-weight: 200;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Títulos de registro y login con la tipografía del navbar */
+.bv-register-content h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Login: un formulario más corto y centrado */
+.bv-login-page {
+  min-height: 65vh;
+  display: flex;
+  align-items: center;
+}
+
+.bv-login-page .bv-register-card {
+  max-width: 980px;
+}
+
+.bv-login-page .bv-register-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 4vw, 48px);
+}
+
+.bv-login-page .bv-register-art {
+  min-height: 480px;
+}
+
+@media (max-width: 767px) {
+  .bv-login-page {
+    min-height: auto;
+    padding: 28px 16px;
+  }
+
+  .bv-login-page .bv-register-card {
+    max-width: 520px;
+  }
+
+  .bv-login-page .bv-register-content {
+    padding: 32px 22px;
+  }
+}
+/* Imagen exclusiva del login */
+.bv-login-page .bv-register-art {
+  background-image:
+    linear-gradient(180deg, #21170c45, #21170cbf),
+    url('../assets/log.webp');
+  background-position: center;
+  background-size: cover;
+}

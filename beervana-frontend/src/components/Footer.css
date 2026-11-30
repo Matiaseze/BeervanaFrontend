@@ -49,3 +49,26 @@
   color: #bbb;
   margin: 0.5rem 0;
 }
+
+.footer-custom .social-icons a {
+  text-decoration: none;
+  border-bottom: none;
+  box-shadow: none;
+  line-height: 1;
+}
+
+.footer-custom .social-icons a:hover,
+.footer-custom .social-icons a:focus {
+  text-decoration: none;
+}
+
+.footer-custom .social-icons i {
+  display: block;
+  line-height: 1;
+}
+
+.footer-custom .social-icon-x {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
+}

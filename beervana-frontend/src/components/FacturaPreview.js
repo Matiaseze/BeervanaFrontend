@@ -4,6 +4,7 @@ import { Printer, ArrowLeft } from 'react-feather';
 import { obtenerFactura } from '../services/factura';
 import Footer from '../components/Footer';
 import './FacturaPreview.css';
+import CargaPedido from './CargaPedido';
 
 /**
  * Vista previa de la factura, con el mismo aspecto que va a tener impresa.
@@ -50,13 +51,7 @@ function FacturaPreview() {
     return () => { vigente = false; };
   }, [id]);
 
-  if (cargando) {
-    return (
-      <div className="factura-fondo">
-        <div className="container py-5 text-center">Cargando la factura...</div>
-      </div>
-    );
-  }
+  if (cargando) return <CargaPedido mensaje="Cargando factura…" />;
 
   if (error || !factura) {
     return (

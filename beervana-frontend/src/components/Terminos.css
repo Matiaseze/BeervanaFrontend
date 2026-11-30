@@ -1,0 +1,39 @@
+.bv-terms-page {
+  padding: clamp(24px, 6vw, 68px) 16px;
+  background: var(--beervana-cream, #f7f1e7);
+  color: #342820;
+}
+
+.bv-terms-document {
+  max-width: 780px;
+  margin-inline: auto;
+  padding: clamp(18px, 5vw, 48px);
+  border: 1px solid #d9c8b2;
+  border-radius: 12px;
+  background: #fffaf2;
+  line-height: 1.65;
+}
+
+.bv-terms-document h1 {
+  margin: 0 0 8px;
+  font-size: clamp(1.65rem, 5vw, 2.65rem);
+  line-height: 1.15;
+}
+
+.bv-terms-date { color: #65452e; }
+
+.bv-terms-document section {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #d9c8b2;
+}
+
+.bv-terms-document h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+
+.bv-terms-document ol { padding-inline-start: 1.85rem; }
+.bv-terms-document li + li { margin-top: 6px; }
+.bv-terms-document section > :last-child { margin-bottom: 0; }
+.bv-terms-document a { color: #70401d; overflow-wrap: anywhere; }

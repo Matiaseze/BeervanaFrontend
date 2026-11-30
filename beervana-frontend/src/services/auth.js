@@ -8,7 +8,6 @@ export const login = async (email, password) => {
       'Accept': 'application/json',
     }
   });
-  localStorage.setItem('token', response.data.token); // ya no lo usás acá si usás AuthContext
   return response.data;
 };
 

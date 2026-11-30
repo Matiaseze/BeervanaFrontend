@@ -3,7 +3,7 @@
    para que la vista previa sea fiel a lo que sale impreso. */
 
 .factura-fondo {
-  background: linear-gradient(to right, rgb(218, 178, 139), #e7caae);
+  background: #F7F1E7;
   min-height: 100vh;
   padding: 2rem 1rem;
 }

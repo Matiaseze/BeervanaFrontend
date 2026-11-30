@@ -64,10 +64,10 @@ const estiloBotonSecundario = {
  * solo, un cliente mirando su pedido le pisaría el QR al cajero que está
  * esperando que le paguen en el mostrador.
  */
-function PagoMercadoPago({ codigo, deshabilitado }) {
+function PagoMercadoPago({ codigo, deshabilitado, pagoInicial, iniciarDesdeCarrito, mostrarPagoDelCarrito }) {
   const navigate = useNavigate();
 
-  const [pago, setPago] = useState(null);
+  const [pago, setPago] = useState(pagoInicial ?? null);
   const [pidiendo, setPidiendo] = useState(false);
   const [esperando, setEsperando] = useState(false);
   const [acreditado, setAcreditado] = useState(false);
@@ -134,6 +134,10 @@ function PagoMercadoPago({ codigo, deshabilitado }) {
     }, CADA);
   }, [codigo, dejarDeEsperar, navigate]);
 
+  useEffect(() => {
+    if (pagoInicial) empezarAEsperar();
+  }, [pagoInicial, empezarAEsperar]);
+
   /** Pide el cobro al backend, una sola vez por pedido. */
   const pedirCobro = async () => {
     // Dos cobros abiertos para el mismo pedido es la receta para que alguien
@@ -180,7 +184,8 @@ function PagoMercadoPago({ codigo, deshabilitado }) {
   const pagarConQr = async () => {
     try {
       setPidiendo(true);
-      const datos = await pedirCobro();
+      const nuevo = iniciarDesdeCarrito ? await iniciarDesdeCarrito() : null;
+      const datos = nuevo ? nuevo.pago : await pedirCobro();
 
       if (!datos.qr_data) {
         // Sin caja configurada en MP no hay QR. No es un error para el
@@ -188,7 +193,8 @@ function PagoMercadoPago({ codigo, deshabilitado }) {
         toast.info('El QR no está disponible ahora. Podés pagar con otro medio.');
       }
 
-      empezarAEsperar();
+      if (nuevo) mostrarPagoDelCarrito(nuevo);
+      else empezarAEsperar();
     } catch (err) {
       avisarError(err);
     } finally {
@@ -205,16 +211,19 @@ function PagoMercadoPago({ codigo, deshabilitado }) {
 
     try {
       setPidiendo(true);
-      const datos = await pedirCobro();
+      const nuevo = iniciarDesdeCarrito ? await iniciarDesdeCarrito() : null;
+      const datos = nuevo ? nuevo.pago : await pedirCobro();
 
       if (!datos.init_point) {
         if (ventana) ventana.close();
         toast.error('Mercado Pago no devolvió un link de pago. Probá de nuevo.');
+        if (nuevo) mostrarPagoDelCarrito(nuevo);
         return;
       }
 
       abrirCheckout(datos.init_point, ventana);
-      empezarAEsperar();
+      if (nuevo) mostrarPagoDelCarrito(nuevo);
+      else empezarAEsperar();
     } catch (err) {
       if (ventana) ventana.close();
       avisarError(err);

@@ -1,0 +1,84 @@
+.bv-purchases {
+  min-height: 65vh;
+  padding: clamp(20px, 4vw, 48px) 14px;
+  background: #f7f1e7;
+  color: #35271f;
+}
+.bv-purchases-container { max-width: 1200px; margin-inline: auto; }
+.bv-purchases h1 {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: clamp(2.3rem, 5vw, 3.5rem);
+  margin-bottom: 8px;
+}
+.bv-purchases-filters { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 16px; }
+.bv-purchases-filters button {
+  padding: 9px 16px;
+  min-height: 44px;
+  border: 1px solid #d9c8b2;
+  border-radius: 24px;
+  background: #eee3d3;
+  color: inherit;
+}
+.bv-purchases-filters button[aria-pressed="true"] { background: #f0ad32; border-color: #d99720; font-weight: 600; }
+.bv-purchases-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid #c9b49b;
+  border-radius: 8px;
+  background: #fffaf2;
+  margin-bottom: 16px;
+}
+.bv-purchases-search input { width: 100%; min-width: 0; min-height: 46px; border: 0; outline: 0; background: transparent; color: inherit; }
+.bv-purchases-search:focus-within { outline: 2px solid #8a5427; outline-offset: 2px; }
+.bv-purchases-count { color: #6b5a4b; font-size: .85rem; }
+.bv-purchases-list { display: grid; gap: 12px; }
+.bv-purchase {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid #d9c8b2;
+  border-radius: 12px;
+  background: #fffaf2;
+}
+.bv-purchase h2 { font-size: 1.2rem; margin: 4px 0 0; overflow-wrap: anywhere; }
+.bv-purchase-status, .bv-purchase-info, .bv-purchase-actions { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bv-purchase-badge { align-self: start; padding: 5px 9px; border-radius: 12px; background: #eadfce; font-size: .85rem; }
+.bv-purchase-pendiente, .bv-purchase-confirmado { background: #ffe4af; color: #6a410b; }
+.bv-purchase-pagado { background: #dcebd5; color: #285024; }
+.bv-purchase-vencido, .bv-purchase-cancelado { background: #f2dcd7; color: #8a3028; }
+.bv-purchase-status small { color: #775638; }
+.bv-purchase-info span { display: flex; align-items: center; gap: 7px; font-size: .85rem; }
+.bv-purchase-info svg { flex-shrink: 0; }
+.bv-purchase-button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 1px solid #a7825e;
+  border-radius: 7px;
+  background: transparent;
+  color: #35271f;
+  text-decoration: none;
+  text-align: center;
+  font: inherit;
+}
+.bv-purchase-button:hover { background: #eee3d3; color: #35271f; }
+.bv-purchase-primary { background: #f0ad32; border-color: #d99720; font-weight: 600; }
+.bv-purchase-primary:hover { background: #e3a027; }
+.bv-purchase-danger { color: #9a322b; border-color: #ad6359; }
+.bv-purchases button:focus-visible, .bv-purchases a:focus-visible { outline: 2px solid #8a5427; outline-offset: 3px; }
+.bv-purchases button:disabled { opacity: .55; }
+.bv-purchases-empty { padding: 30px 14px; text-align: center; }
+@media (max-width: 991px) {
+  .bv-purchase { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}
+@media (max-width: 575px) {
+  .bv-purchase { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+  .bv-purchase-actions .bv-purchase-button { width: 100%; }
+}

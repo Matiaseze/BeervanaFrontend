@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useCart } from '../CartContext';
 import {
@@ -10,43 +10,79 @@ import {
 } from '../services/pedidos';
 import Footer from '../components/Footer';
 import PagoMercadoPago from './PagoMercadoPago';
+import './DetallePedido.css';
+import CargaPedido from './CargaPedido';
+import useActualizarPedidos from '../hooks/useActualizarPedidos';
+
+const moneda = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' });
 
 /**
- * Detalle de un pedido ya reservado, con las opciones de pago.
+ * Resumen del carrito antes de elegir cómo pagar y detalle del pedido guardado.
  *
- * Es la pantalla a la que llega el usuario después de confirmar el carrito, y
- * también a la que lo lleva el botón del Navbar cuando tiene un pedido
- * esperando pago. Por eso carga el pedido por id en vez de crearlo: /pago se
- * encarga de crearlo y redirige acá.
  */
-function DetallePedido() {
-  const chocolate = '#7b4b32';
+function DetallePedido({ desdeCarrito = false }) {
   const { codigo } = useParams();
+  const { state } = useLocation();
   const navigate = useNavigate();
-  const { refrescarPedidoPendiente } = useCart();
+  const {
+    refrescarPedidoPendiente, crearPedidoDelCarrito, cartItems, cartCargado,
+    carritoBloqueado, metodoEntrega, costoEnvio,
+  } = useCart();
 
-  const [pedido, setPedido] = useState(null);
-  const [cargando, setCargando] = useState(true);
+  const pedidoInicial = state?.pedido?.codigo === codigo && codigo ? state.pedido : null;
+  const [pedidoGuardado, setPedido] = useState(pedidoInicial);
+  const [cargando, setCargando] = useState(!pedidoInicial);
   const [error, setError] = useState(null);
   const [procesando, setProcesando] = useState(false);
+  const [carritoAlEnviar, setCarritoAlEnviar] = useState([]);
 
   // Mercado Pago devuelve al cliente con ?pago=exito|pendiente|fallo
   const [parametros, setParametros] = useSearchParams();
   const [verificandoPago, setVerificandoPago] = useState(false);
 
+  const consultaActiva = useRef(null);
+  const estadoPedido = useRef(null);
+
+  const cargar = useCallback(async (enSegundoPlano = false) => {
+    if (enSegundoPlano && consultaActiva.current) return;
+    const consulta = Symbol();
+    consultaActiva.current = consulta;
+
+    try {
+      const { data } = await obtenerPedido(codigo);
+      if (consultaActiva.current !== consulta) return;
+      if (enSegundoPlano && estadoPedido.current !== data.estado) {
+        void refrescarPedidoPendiente();
+      }
+      estadoPedido.current = data.estado;
+      setError(null);
+      setPedido(data);
+    } catch {
+      if (!enSegundoPlano && consultaActiva.current === consulta) {
+        setError('No encontramos ese pedido.');
+      }
+    } finally {
+      if (consultaActiva.current === consulta) {
+        consultaActiva.current = null;
+        if (!enSegundoPlano) setCargando(false);
+      }
+    }
+  }, [codigo, refrescarPedidoPendiente]);
+
   useEffect(() => {
-    let vigente = true;
+    if (desdeCarrito) return;
+    setCargando(!pedidoInicial);
+    setError(null);
+    setPedido(pedidoInicial);
+    estadoPedido.current = pedidoInicial?.estado ?? null;
+    cargar(Boolean(pedidoInicial));
+    return () => { consultaActiva.current = null; };
+  }, [cargar, desdeCarrito, pedidoInicial]);
 
-    obtenerPedido(codigo)
-      .then(res => { if (vigente) setPedido(res.data); })
-      .catch(err => {
-        console.error('No se pudo cargar el pedido:', err);
-        if (vigente) setError('No encontramos ese pedido.');
-      })
-      .finally(() => { if (vigente) setCargando(false); });
-
-    return () => { vigente = false; };
-  }, [codigo]);
+  const actualizar = useCallback(() => {
+    if (!desdeCarrito && !procesando && !verificandoPago) return cargar(true);
+  }, [cargar, desdeCarrito, procesando, verificandoPago]);
+  useActualizarPedidos(actualizar);
 
   /**
    * Vuelta desde el checkout de Mercado Pago.
@@ -62,7 +98,7 @@ function DetallePedido() {
   useEffect(() => {
     const resultado = parametros.get('pago');
 
-    if (!resultado) return;
+    if (desdeCarrito || !resultado) return;
 
     // Se saca de la URL enseguida: si queda, un F5 vuelve a disparar todo esto
     // y el cliente ve los mismos avisos de nuevo sin haber hecho nada.
@@ -118,35 +154,55 @@ function DetallePedido() {
     consultar();
 
     return () => { vigente = false; };
-  }, [codigo, parametros, setParametros, navigate, refrescarPedidoPendiente]);
+  }, [codigo, desdeCarrito, parametros, setParametros, navigate, refrescarPedidoPendiente]);
 
-  // El cobro es presencial: acá solo se emite el comprobante que el cliente
-  // lleva al local. La factura se emite cuando el cajero cobra, no antes.
-  //
-  // Se avisa al backend para que el mostrador distinga a quien va a venir de
-  // quien dejó el pedido armado sin decidir nada.
   const handlePagarEnElLocal = async () => {
     try {
       setProcesando(true);
-      await confirmarPedido(pedido.codigo);
-      navigate(`/pedidos/${pedido.codigo}/comprobante`);
+      if (desdeCarrito) {
+        const { pedido } = await crearPedidoConMedio('local');
+        navigate(`/pedidos/${pedido.codigo}/comprobante`, { replace: true });
+      } else {
+        await confirmarPedido(codigo);
+        navigate(`/pedidos/${codigo}/comprobante`);
+      }
     } catch (err) {
       const datos = err.response?.data;
       toast.error(datos?.error || datos?.message || 'No se pudo confirmar el pedido');
+      if (desdeCarrito && err.response?.status === 409) navigate('/cart', { replace: true });
     } finally {
       setProcesando(false);
     }
   };
 
-  const handlePagarDespues = () => {
-    toast.info('Tu pedido quedó reservado. Podés pagarlo desde «Compras».');
-    navigate('/compras');
+  const crearPedidoConMedio = medioPago => {
+    setCarritoAlEnviar(cartItems);
+    return crearPedidoDelCarrito(medioPago);
+  };
+
+  const iniciarPagoDelCarrito = async () => {
+    try {
+      return await crearPedidoConMedio('mercadopago');
+    } catch (err) {
+      if (err.response?.status === 409) navigate('/cart', { replace: true });
+      throw err;
+    }
+  };
+
+  const mostrarPagoDelCarrito = ({ pedido, pago }) => {
+    navigate(`/pedidos/${pedido.codigo}`, { replace: true, state: { pedido, pago } });
   };
 
   const handleCancelar = async () => {
+    if (desdeCarrito) {
+      navigate('/cart', { replace: true });
+      return;
+    }
+
+    if (!window.confirm('¿Cancelar el pedido? Se liberarán los productos reservados.')) return;
     try {
       setProcesando(true);
-      await cancelarPedido(pedido.codigo);
+      await cancelarPedido(codigo);
       await refrescarPedidoPendiente();
       toast.success('Pedido cancelado. Los productos vuelven a estar disponibles.');
       navigate('/productos');
@@ -158,162 +214,121 @@ function DetallePedido() {
     }
   };
 
-  const fondo = {
-    background: 'linear-gradient(to right,rgb(223, 184, 145),rgb(231, 190, 152))',
-    minHeight: '100vh',
-    padding: '2rem',
-  };
+  if (desdeCarrito ? !cartCargado : cargando) return <CargaPedido mensaje="Cargando pedido…" />;
 
-  if (cargando) {
-    return (
-      <div style={fondo}>
-        <div className="container py-5 text-center">Cargando tu pedido...</div>
-      </div>
-    );
-  }
+  const carritoParaMostrar = carritoBloqueado && !cartItems.length ? carritoAlEnviar : cartItems;
+  const itemsDelCarrito = desdeCarrito ? carritoParaMostrar.map(item => ({
+    id: item.id,
+    cerveza: { nombre: item.nombre },
+    cantidad: item.cantidad,
+    precio_unitario: item.precio,
+    subtotal: item.precio * item.cantidad,
+  })) : [];
+  const envioDelCarrito = metodoEntrega === 'retiro' ? 0 : (costoEnvio ?? 0);
+  const pedido = desdeCarrito ? {
+    items: itemsDelCarrito,
+    metodo_entrega: metodoEntrega,
+    envio: envioDelCarrito,
+    precio_total: itemsDelCarrito.reduce((total, item) => total + item.subtotal, envioDelCarrito),
+  } : pedidoGuardado;
 
-  if (error || !pedido) {
+  if (error || !pedido || (desdeCarrito && !itemsDelCarrito.length)) {
     return (
       <>
-        <div style={fondo}>
-          <div className="container py-5 text-center">
-            <p style={{ color: chocolate }}>{error ?? 'No encontramos ese pedido.'}</p>
-            <button
-              className="btn"
-              style={{ border: `2px solid ${chocolate}`, color: chocolate }}
-              onClick={() => navigate('/compras')}
-            >
-              Ir a mis compras
+        <main className="bv-order">
+          <div className="bv-order-container bv-order-paper">
+            <p role="alert">
+              {error ?? (desdeCarrito ? 'Tu carrito está vacío.' : 'No encontramos ese pedido.')}
+            </p>
+            <button type="button" className="bv-order-button" onClick={() => navigate(desdeCarrito ? '/cart' : '/compras')}>
+              {desdeCarrito ? 'Volver al carrito' : 'Ir a Compras'}
             </button>
           </div>
-        </div>
+        </main>
         <Footer />
       </>
     );
   }
 
-  const mercaderia = pedido.items.reduce((suma, item) => suma + parseFloat(item.subtotal), 0);
-  const venceEl = pedido.expira_en ? new Date(pedido.expira_en) : null;
-  // Un pedido ya confirmado sigue mostrando las opciones: el cliente puede
-  // volver a imprimir su comprobante o cancelarlo.
-  const sePuedePagar = ['pendiente', 'confirmado'].includes(pedido.estado);
+  const mercaderia = pedido.items.reduce((suma, item) => suma + Number(item.subtotal), 0);
+  const sePuedePagar = desdeCarrito || ['pendiente', 'confirmado'].includes(pedido.estado);
+  const retiro = pedido.metodo_entrega === 'retiro';
+  const ocupado = procesando || verificandoPago || (desdeCarrito && carritoBloqueado);
 
   return (
     <>
-      <div style={fondo}>
-        <div className="container py-5">
-          <h2 className="mb-2">Confirmá tu pedido</h2>
-          <p className="text-muted mb-4">Pedido {pedido.codigo}</p>
-
-          {sePuedePagar ? (
-            <div className="alert" style={{ backgroundColor: '#fdf7ee', border: `1px solid ${chocolate}`, color: chocolate }}>
-              <strong>Ya reservamos tus productos.</strong>{' '}
-              {venceEl && <>La reserva vale hasta el <strong>{venceEl.toLocaleString()}</strong>. </>}
-              Podés pagar ahora o dejarlo pendiente y pagarlo desde «Compras».
-            </div>
-          ) : (
-            <div className="alert alert-secondary">
-              Este pedido ya no está pendiente de pago (estado: {pedido.estado}).
-            </div>
-          )}
-
-          <div className="card mb-4">
-            <div className="card-body">
-              <table className="table table-bordered" style={{ backgroundColor: '#fdf7ee' }}>
-                <thead style={{ backgroundColor: chocolate, color: 'white' }}>
-                  <tr>
-                    <th>Producto</th>
-                    <th>Cantidad</th>
-                    <th>Precio unitario</th>
-                    <th>Subtotal</th>
-                  </tr>
+      <main className="bv-order">
+        <div className="bv-order-container">
+          <div className={sePuedePagar ? 'bv-order-grid' : undefined}>
+            <section className="bv-order-paper bv-order-receipt" aria-labelledby="bv-order-title">
+              <header>
+                <div className="bv-order-heading">
+                  <h1 id="bv-order-title">{!desdeCarrito && sePuedePagar ? 'Pedido reservado' : 'Detalle del pedido'}</h1>
+                  {!desdeCarrito && <span className="bv-order-badge">{sePuedePagar ? 'Pendiente de pago' : pedido.estado}</span>}
+                </div>
+                {!desdeCarrito && <p>Código <strong>{pedido.codigo}</strong></p>}
+                {sePuedePagar && pedido.expira_en && (
+                  <p className="bv-order-expiry">
+                    Reserva vigente hasta el <strong>{new Date(pedido.expira_en).toLocaleString('es-AR')}</strong>.
+                  </p>
+                )}
+              </header>
+              <table className="bv-order-table">
+                <thead>
+                  <tr><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Subtotal</th></tr>
                 </thead>
                 <tbody>
-                  {pedido.items.map((item) => (
+                  {pedido.items.map(item => (
                     <tr key={item.id}>
-                      <td>{item.cerveza.nombre}</td>
-                      <td>{item.cantidad}</td>
-                      <td>${parseFloat(item.precio_unitario).toFixed(2)}</td>
-                      <td>${parseFloat(item.subtotal).toFixed(2)}</td>
+                      <th scope="row">{item.cerveza?.nombre ?? 'Producto'}</th>
+                      <td><span className="bv-order-mobile-label" aria-hidden="true">Cantidad</span>{item.cantidad}</td>
+                      <td><span className="bv-order-mobile-label" aria-hidden="true">Precio unitario</span>{moneda.format(item.precio_unitario)}</td>
+                      <td><span className="bv-order-mobile-label" aria-hidden="true">Subtotal</span>{moneda.format(item.subtotal)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              <dl className="bv-order-totals">
+                <div><dt>Mercadería</dt><dd>{moneda.format(mercaderia)}</dd></div>
+                <div><dt>{retiro ? 'Retiro en el local' : 'Envío a domicilio'}</dt><dd>{retiro ? 'Sin cargo' : moneda.format(pedido.envio ?? 0)}</dd></div>
+                <div className="bv-order-total"><dt>Total</dt><dd>{moneda.format(pedido.precio_total)}</dd></div>
+              </dl>
+            </section>
 
-              <div className="text-end mt-3">
-                <p className="mb-1">Mercadería: ${mercaderia.toFixed(2)}</p>
-                <p className="mb-1">
-                  {pedido.metodo_entrega === 'retiro'
-                    ? 'Retiro en el local: sin cargo'
-                    : `Envío a domicilio: $${parseFloat(pedido.envio ?? 0).toFixed(2)}`}
-                </p>
-                <h5 className="mt-2">Total: ${parseFloat(pedido.precio_total).toFixed(2)}</h5>
-              </div>
-            </div>
+            {sePuedePagar && (
+              <section className="bv-order-paper bv-order-payment" aria-labelledby="bv-payment-title">
+                <h2 id="bv-payment-title">Elegí cómo pagar</h2>
+                {verificandoPago ? (
+                  <p role="status">Estamos confirmando tu pago con Mercado Pago…</p>
+                ) : (
+                  <PagoMercadoPago
+                    codigo={pedido.codigo}
+                    pagoInicial={pedidoInicial ? state?.pago : null}
+                    iniciarDesdeCarrito={desdeCarrito ? iniciarPagoDelCarrito : undefined}
+                    mostrarPagoDelCarrito={desdeCarrito ? mostrarPagoDelCarrito : undefined}
+                    deshabilitado={ocupado}
+                  />
+                )}
+                <button type="button" className="bv-order-button" disabled={ocupado} onClick={handlePagarEnElLocal}>
+                  Pagar en el local
+                </button>
+                <p>Presentá el comprobante en el mostrador para abonar y recibir tu factura.</p>
+              </section>
+            )}
           </div>
 
           {sePuedePagar && (
-            <>
-              <h4>Seleccioná un método de pago:</h4>
-              <p className="text-muted">
-                Con «Pagar en el local» generamos un comprobante con el código de tu
-                pedido. Presentalo en el mostrador para abonar: ahí te emitimos la
-                factura. El pedido queda reservado hasta entonces.
-              </p>
-              <div className="d-flex gap-3 mb-4 flex-wrap">
-                <button
-                  className="btn"
-                  style={{ backgroundColor: chocolate, color: 'white', border: `1.5px solid ${chocolate}` }}
-                  onClick={handlePagarEnElLocal}
-                  disabled={procesando}
-                >
-                  Pagar en el local
-                </button>
-
-                <button
-                  className="btn"
-                  style={{
-                    borderRadius: '5px',
-                    border: `1.5px solid ${chocolate}`,
-                    color: chocolate,
-                    backgroundColor: 'transparent',
-                    fontWeight: '600',
-                    padding: '0.35rem 1rem',
-                  }}
-                  onClick={handlePagarDespues}
-                  disabled={procesando}
-                >
-                  Pagar después
-                </button>
-
-              </div>
-
-              {verificandoPago ? (
-                <p className="text-muted mb-4">
-                  Estamos confirmando tu pago con Mercado Pago...
-                </p>
-              ) : (
-                <>
-                  <p className="text-muted mb-3">
-                    O pagalo ahora con billetera virtual y retiralo sin pasar por la caja.
-                  </p>
-
-                  {/* El QR o el botón, según el dispositivo: en el celular un
-                      código QR no sirve porque nadie escanea su propia pantalla. */}
-                  <div style={{ maxWidth: '22rem' }}>
-                    <PagoMercadoPago codigo={pedido.codigo} deshabilitado={procesando} />
-                  </div>
-                </>
-              )}
-
-              <button className="btn btn-link text-danger p-0" onClick={handleCancelar} disabled={procesando}>
-                Cancelar este pedido y liberar los productos
+            <div className="bv-order-cancellation">
+              <button type="button" className="bv-order-button bv-order-danger" disabled={ocupado} onClick={handleCancelar}>
+                <span aria-hidden="true">×</span> Cancelar pedido
               </button>
-            </>
+              <p>{desdeCarrito
+                ? 'Volvés al carrito con tus productos.'
+                : 'Al cancelar, se liberan los productos reservados.'}</p>
+            </div>
           )}
         </div>
-      </div>
-
+      </main>
       <Footer />
     </>
   );

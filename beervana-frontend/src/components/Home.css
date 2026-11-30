@@ -14,43 +14,6 @@ body {
   padding: 0;
 }
 
-.navbar {
-  background-color: var(--color-bg);
-  padding: 20px 0;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  font-family: var(--font-main);
-  font-size: 1.3rem;
-  color: white;
-}
-
-.navbar-logo {
-  height: 60px;
-}
-
-.navbar-item {
-  margin: 0 15px;
-  cursor: pointer;
-  transition: color 0.3s ease;
-}
-
-.navbar-item:hover {
-  color: var(--color-primary);
-}
-
-.navbar-button {
-  background-color: var(--color-primary);
-  color: white;
-  padding: 10px 20px;
-  border: 2px solid white;
-  border-radius: 10px;
-  font-weight: bold;
-  font-size: 1.1rem;
-  cursor: pointer;
-  font-family: var(--font-main);
-}
-
 .banner {
   background-size: cover;
   background-position: center;
@@ -79,27 +42,9 @@ body {
   text-align: center;
 }
 
-.card-title {
+.beervana-home .card-title {
   font-family: var(--font-main);
   font-size: 1.4rem;
-}
-
-.footer {
-  background-color: var(--color-footer);
-  color: white;
-  text-align: center;
-  padding: 1rem;
-}
-
-.footer-logo {
-  height: 50px;
-  margin-bottom: 0.5rem;
-}
-
-.footer-small {
-  font-size: 0.9rem;
-  display: block;
-  margin-top: 0.5rem;
 }
 
 .destacada-card {
@@ -191,7 +136,7 @@ body {
 
 .fondo-beervana {
   position: relative;
-  background-image: url('../assets/fondo1.jpeg');
+  background-image: url('../assets/fondo1.webp');
   background-size: cover;
   background-position: center;
   background-attachment: fixed;
@@ -245,3 +190,32 @@ body {
   color: #e7dbc5;
 }
 
+
+/* Home: mobile first. Navbar and footer have their own shared styles. */
+.beervana-hero-image { display:block; width:100%; height:clamp(320px, 45vw, 560px); object-fit:cover; }
+.beervana-hero .carousel-item::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg,rgba(0,0,0,.72),rgba(0,0,0,.12)); pointer-events:none; }
+.beervana-hero .carousel-caption { z-index:1; text-align:left; bottom:16%; right:18%; }
+.beervana-hero h1 { font-family:var(--font-main); font-size:clamp(2rem,5vw,4rem); max-width:650px; }
+.beervana-hero p { font-size:clamp(1rem,2vw,1.35rem); max-width:540px; }
+.destacados-carousel-column { flex:1 1 320px; min-width:0; max-width:100%; }
+.beervana-home .destacada-card { width:min(100%,24rem); margin:12px 32px 40px; }
+.beervana-home .producto-img { max-width:100%; }
+.beervana-home .producto-descrip, .beervana-home .producto-info .grado { color:#ffe0a0; }
+.beervana-home .entregas-container { width:calc(100% - 32px); padding:clamp(20px,4vw,48px); gap:24px; margin:48px auto; }
+.beervana-home .entregas-texto { flex:1 1 280px; min-width:0; }
+.beervana-home .entregas-imagen { flex:1 1 260px; min-width:0; text-align:center; }
+.beervana-home .local-btn, .beervana-hero .local-btn { background:#f0ad32; color:#35271f!important; border-color:#f0ad32!important; font-weight:600; }
+.beervana-home .local-btn:hover, .beervana-hero .local-btn:hover { background:#ffd079!important; color:#35271f!important; }
+@media (hover:hover) and (min-width:768px) { .beervana-home .destacada-card:hover { transform:translateY(-4px); } }
+@media (max-width:767px) {
+  .beervana-home { background-attachment:scroll; padding:24px 0; overflow-x:clip; }
+  .beervana-home .destacada-card:hover { transform:none; }
+  .beervana-home .texto-destacado p { font-size:1.1rem!important; }
+  .beervana-home .entregas-texto { font-size:1.2rem; }
+  .beervana-hero .carousel-caption { left:12%; right:12%; bottom:15%; }
+  .beervana-home .producto-img { height:220px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .beervana-hero *, .beervana-home .carousel *, .beervana-home [data-aos] { transition:none!important; animation:none!important; }
+  .beervana-home [data-aos] { opacity:1!important; transform:none!important; }
+}

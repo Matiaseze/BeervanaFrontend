@@ -1,0 +1,188 @@
+.bv-age-gate {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: radial-gradient(ellipse at 50% 28%, #51372a, #212529 78%);
+  color: #fffaf2;
+}
+
+.bv-age-card {
+  width: min(100%, 540px);
+  padding: clamp(20px, 5vw, 44px);
+  border: 1px solid #a57d4a;
+  border-radius: 18px;
+  background: #342820;
+  text-align: center;
+}
+
+.bv-age-logo {
+  display: block;
+  max-width: 100%;
+  object-fit: contain;
+  margin: 0 auto 22px;
+}
+
+.bv-age-card h1 {
+  color: #fffaf2;
+  font: 400 clamp(1.375rem, 6vw, 2.625rem)/1.12 'Bebas Neue', 'Arial Narrow', Arial, sans-serif;
+  margin: 0 0 12px;
+}
+
+.bv-age-card h1:focus { outline: none; }
+
+.bv-age-card p { margin: 0 0 24px; }
+.bv-age-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 110px)); justify-content: center; gap: 12px; }
+
+.bv-age-card button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #f0ad32;
+  border-radius: 7px;
+  font: 600 1rem/1.3 Arial, sans-serif;
+}
+
+.bv-age-primary { color: #212529; background: #f0ad32; }
+.bv-age-primary:hover { background: #ffc563; }
+.bv-age-secondary { color: #fffaf2; background: transparent; }
+.bv-age-secondary:hover { background: #51372a; }
+.bv-age-card button:focus-visible { outline: 2px solid #fffaf2; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bv-age-card { animation: bv-age-enter .24s ease-out; }
+}
+
+@keyframes bv-age-enter {
+  from { opacity: .65; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bv-age-lemonade {
+  position: relative;
+  width: 96px;
+  height: 92px;
+  margin: 0 auto 16px;
+}
+
+.bv-age-glass {
+  position: absolute;
+  inset: 21px 22px 0 12px;
+  overflow: hidden;
+  border: 2px solid #fff4cb;
+  border-radius: 5px 5px 18px 18px;
+  background: linear-gradient(to bottom, #fffaf222 18%, #ffd375 18%, #f0ad32);
+}
+
+.bv-age-straw {
+  position: absolute;
+  top: 4px;
+  left: 31px;
+  width: 7px;
+  height: 56px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-35deg, #fffaf2 0 6px, #c77833 6px 12px);
+  transform: rotate(-14deg);
+}
+
+.bv-age-lemon {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  width: 29px;
+  height: 29px;
+  border: 3px solid #f0ad32;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffd375 0deg 52deg, #fff4cb 52deg 60deg);
+}
+
+.bv-age-bubble {
+  position: absolute;
+  bottom: 13px;
+  left: 27%;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #fffaf2;
+  border-radius: 50%;
+  opacity: .7;
+}
+
+.bv-age-bubble + .bv-age-bubble {
+  left: 63%;
+  bottom: 23px;
+  width: 5px;
+  height: 5px;
+}
+
+.bv-age-denied {
+  min-height: 100vh;
+  min-height: 100dvh;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: #ffd35f;
+  color: #342820;
+  text-align: center;
+}
+
+.bv-age-spill { display: none; }
+.bv-age-denied-content { position: relative; z-index: 1; }
+.bv-age-denied-content h1 {
+  margin: 0 0 12px;
+  font: 400 clamp(2.25rem, 8vw, 4rem)/1.08 'Bebas Neue', 'Arial Narrow', Arial, sans-serif;
+}
+.bv-age-denied-content h1:focus { outline: none; }
+.bv-age-denied-content p { margin: 0 0 24px; }
+.bv-age-denied-content button {
+  min-height: 44px;
+  min-width: 110px;
+  border: 0;
+  border-radius: 7px;
+  background: #342820;
+  color: #fffaf2;
+  font-weight: 700;
+}
+.bv-age-denied-content button:hover { background: #51372a; }
+.bv-age-denied-content button:focus-visible { outline: 2px solid #342820; outline-offset: 3px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bv-age-denied { background: radial-gradient(ellipse at 50% 28%, #51372a, #212529 78%); }
+  .bv-age-spill { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+  .bv-age-spill::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 54%;
+    width: 10vmax;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ffd35f;
+    animation: bv-age-fill .58s .55s ease-in both;
+  }
+  .bv-age-spill .bv-age-lemonade {
+    margin: 0;
+    transform-origin: 75% 35%;
+    animation: bv-age-tip .84s ease-in-out both;
+  }
+  .bv-age-denied-content { animation: bv-age-reveal .25s 1.13s ease-out both; }
+  .bv-age-denied:focus-within .bv-age-denied-content:has(button:focus-visible) { animation: none; }
+}
+
+@keyframes bv-age-tip {
+  0%, 20% { transform: rotate(0deg) scale(1.25); opacity: 1; }
+  68% { transform: rotate(108deg) scale(1.25); opacity: 1; }
+  100% { transform: rotate(126deg) translateX(10px) scale(1.15); opacity: 0; }
+}
+
+@keyframes bv-age-fill {
+  0% { transform: translate(-50%, -50%) scale(0); }
+  100% { transform: translate(-50%, -50%) scale(16); }
+}
+
+@keyframes bv-age-reveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

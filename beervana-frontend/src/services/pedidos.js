@@ -2,10 +2,11 @@ import api from './api';
 
 // Crear el pedido reserva el stock. El backend decide el costo del envío y los
 // precios; desde acá solo se informan los ítems y el método de entrega.
-export const crearPedido = (items, metodoEntrega = 'envio') =>
+export const crearPedido = (items, metodoEntrega, medioPago) =>
   api.post('/pedidos', {
-    items: items.map(item => ({ id: item.id, cantidad: item.cantidad })),
+    items: items.map(item => ({ id: item.id, cantidad: item.cantidad, precio_esperado: Number(item.precio) })),
     metodo_entrega: metodoEntrega,
+    medio_pago: medioPago,
   });
 
 export const listarPedidos = () => api.get('/pedidos');

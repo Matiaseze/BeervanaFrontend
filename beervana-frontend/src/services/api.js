@@ -51,7 +51,8 @@ api.interceptors.response.use(
 
     if (error.response?.status === 401 && !esPublica && localStorage.getItem('token')) {
       localStorage.removeItem('token');
-      localStorage.removeItem('cart');
+      // Conservamos la copia de la cuenta para recuperar fallos; el invitado usa otra clave.
+      sessionStorage.setItem('beervana_checkout_return', '/cart');
       // Redirección dura: este módulo está fuera del árbol de React y no puede
       // usar useNavigate. Al recargar, AuthProvider arranca sin sesión.
       if (window.location.pathname !== '/login') {
