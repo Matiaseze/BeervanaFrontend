@@ -1,10 +1,34 @@
+/* La base mínima de la primera pantalla.
+ *
+ * Hasta ahora esto lo resolvía el reboot de Bootstrap, que llegaba con los
+ * 262 KB de bootstrap.min.css. Como Bootstrap ahora viaja con la tienda y no
+ * con el aviso de edad, estas tres reglas tienen que estar acá: sin margin 0
+ * el aviso queda con un borde blanco y barra de desplazamiento, y sin
+ * border-box la tarjeta se pasa de los 540px que dice su CSS.
+ *
+ * Cuando Bootstrap entra, define lo mismo con sus propios valores. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
+  line-height: 1.5;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
     'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Sin esto los botones usan la fuente del sistema, chica y distinta del resto.
+ * Son los mismos valores que pone el reboot de Bootstrap cuando entra. */
+button {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 code {

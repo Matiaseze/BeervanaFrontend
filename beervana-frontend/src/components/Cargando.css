@@ -1,0 +1,35 @@
+/* El min-height reserva el alto del área de contenido para que el pie de
+ * página no salte hacia arriba y después hacia abajo cuando la pantalla entra:
+ * ese salto es exactamente lo que mide el CLS. */
+.bv-cargando {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.bv-cargando-rueda {
+  width: 38px;
+  height: 38px;
+  border: 4px solid #e4d7c6;
+  border-top-color: #8b5e3c;
+  border-radius: 50%;
+  animation: bv-cargando-girar .7s linear infinite;
+}
+
+/* Visible para el lector de pantalla, no para el ojo. */
+.bv-cargando-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes bv-cargando-girar {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-cargando-rueda { animation-duration: 2.4s; }
+}
