@@ -20,3 +20,12 @@ https://github.com/Matiaseze/BeervanaFrontend
 - Arnaiz Rodrigo
 - Barea Matias
 - Perez Luciana
+
+## Documentación
+
+| Guía | De qué trata |
+|---|---|
+| [docs/entornos.md](docs/entornos.md) | Los tres entornos, las dos variables que los diferencian y cómo se cargan en Vercel |
+
+Las guías de las integraciones externas (Mercado Pago y el ingreso con Google)
+están en el repositorio del backend, en su carpeta `docs/`.
