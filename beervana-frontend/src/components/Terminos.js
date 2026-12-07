@@ -9,7 +9,7 @@ export default function Terminos() {
         <article className="bv-terms-document" aria-labelledby="bv-terms-title">
           <header>
             <h1 id="bv-terms-title">Términos y condiciones de Beervana</h1>
-            <p className="bv-terms-date">Última actualización: [fecha-de-hoy 🙂]</p>
+            <p className="bv-terms-date">Última actualización: Nov 30, 2026</p>
           </header>
           <p>
             Nos reservamos el derecho de actualizar estos términos cuando queramos, igual que
