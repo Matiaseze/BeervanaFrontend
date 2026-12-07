@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'react-feather';
 import { toast } from 'react-toastify';
 import Footer from './Footer';
-import { register, login as loginService } from '../services/auth';
-import { useAuth } from '../AuthContext';
-import { leerInvitado } from '../utils/carritoInvitado';
+import BotonGoogle from './BotonGoogle';
+import { register, login as loginService, loginConGoogle } from '../services/auth';
+import useEntrar from '../hooks/useEntrar';
 import './RegistroDesign.css';
 
 
@@ -18,7 +18,7 @@ export default function Registro() {
   const pending = useRef(false);
   const formRef = useRef(null);
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const entrar = useEntrar();
 
   const change = ({ target }) => {
     setForm(prev => ({ ...prev, [target.name]: target.type === 'checkbox' ? target.checked : target.value }));
@@ -63,15 +63,39 @@ export default function Registro() {
     // El registro ya terminó: si falla el login no hay que volver a crear la cuenta.
     try {
       const data = await loginService(form.email.trim(), form.password);
-      if (!data.token) throw new Error('Respuesta sin token');
-      const volverAlCarrito = sessionStorage.getItem('beervana_checkout_return') === '/cart' || leerInvitado().length > 0;
-      const guardado = await login(data.token, data.user?.id ?? form.email.trim().toLowerCase());
-      if (guardado !== false) toast.success('¡Tu cuenta está lista! Bienvenido a Beervana.');
-      sessionStorage.removeItem('beervana_checkout_return');
-      navigate(volverAlCarrito || guardado === false ? '/cart' : '/', {replace:true});
+
+      await entrar(data, {
+        mensaje: '¡Tu cuenta está lista! Bienvenido a Beervana.',
+        idAlternativo: form.email.trim().toLowerCase(),
+      });
     } catch {
       toast.info('Tu cuenta fue creada. Iniciá sesión para continuar.');
       navigate('/login');
+    } finally {
+      pending.current = false;
+      setSubmitting(false);
+    }
+  };
+
+  const conGoogle = async (credential) => {
+    if (pending.current || !credential) return;
+
+    pending.current = true;
+    setSubmitting(true);
+    setFormError('');
+
+    try {
+      const data = await loginConGoogle(credential);
+
+      await entrar(data, { mensaje: '¡Tu cuenta está lista! Bienvenido a Beervana.' });
+    } catch (error) {
+      const errores = error.response?.data?.errors;
+
+      setFormError(
+        errores
+          ? Object.values(errores).flat().join(' ')
+          : error.response?.data?.message || 'No pudimos ingresar con Google. Intentá de nuevo.'
+      );
     } finally {
       pending.current = false;
       setSubmitting(false);
@@ -107,8 +131,9 @@ export default function Registro() {
           <div className="bv-register-content">
             <h1 id="register-title">Creá tu cuenta</h1>
             <p className="bv-register-intro">Sumate a Beervana. Comprá más rápido y llevá el control de tus pedidos.</p>
+            {formError && <div className="bv-register-alert" role="alert">{formError}</div>}
+            <BotonGoogle onCredential={conGoogle} deshabilitado={submitting} />
             <form ref={formRef} onSubmit={submit} noValidate aria-busy={submitting}>
-              {formError && <div className="bv-register-alert" role="alert">{formError}</div>}
               <div className="bv-register-field">
                 <label htmlFor="register-name">Nombre</label>
                 <input id="register-name" name="name" value={form.name} onChange={change} autoComplete="name" placeholder="Tu nombre" required aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} />

@@ -1,11 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Eye, EyeOff } from 'react-feather';
-import { toast } from 'react-toastify';
-import { login as loginService } from '../services/auth';
-import { useAuth } from '../AuthContext';
+import { login as loginService, loginConGoogle } from '../services/auth';
+import useEntrar from '../hooks/useEntrar';
+import BotonGoogle from './BotonGoogle';
 import Footer from './Footer';
-import { leerInvitado } from '../utils/carritoInvitado';
 import './RegistroDesign.css';
 
 export default function Login() {
@@ -16,8 +15,17 @@ export default function Login() {
   const [error, setError] = useState('');
 
   const pending = useRef(false);
-  const { login } = useAuth();
-  const navigate = useNavigate();
+  const entrar = useEntrar();
+
+  const mensajeDeError = (err, porDefecto) => {
+    const errors = err.response?.data?.errors;
+
+    return errors
+      ? Object.values(errors).flat().join(' ')
+      : err.response?.status === 401
+        ? 'El correo o la contraseña son incorrectos.'
+        : err.response?.data?.message || porDefecto;
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -31,26 +39,28 @@ export default function Login() {
     try {
       const data = await loginService(email.trim(), password);
 
-      if (!data.token) {
-        throw new Error('Respuesta sin token');
-      }
-
-      const volverAlCarrito = sessionStorage.getItem('beervana_checkout_return') === '/cart' || leerInvitado().length > 0;
-      const guardado = await login(data.token, data.user?.id ?? email.trim().toLowerCase());
-      if (guardado !== false) toast.success('¡Bienvenido a Beervana!');
-      sessionStorage.removeItem('beervana_checkout_return');
-      navigate(volverAlCarrito || guardado === false ? '/cart' : '/', {replace:true});
+      await entrar(data, { idAlternativo: email.trim().toLowerCase() });
     } catch (err) {
-      const errors = err.response?.data?.errors;
+      setError(mensajeDeError(err, 'No pudimos iniciar sesión. Revisá tu conexión e intentá de nuevo.'));
+    } finally {
+      pending.current = false;
+      setLoading(false);
+    }
+  };
 
-      const message = errors
-        ? Object.values(errors).flat().join(' ')
-        : err.response?.status === 401
-          ? 'El correo o la contraseña son incorrectos.'
-          : err.response?.data?.message ||
-            'No pudimos iniciar sesión. Revisá tu conexión e intentá de nuevo.';
+  const handleGoogle = async (credential) => {
+    if (pending.current || !credential) return;
 
-      setError(message);
+    pending.current = true;
+    setLoading(true);
+    setError('');
+
+    try {
+      const data = await loginConGoogle(credential);
+
+      await entrar(data);
+    } catch (err) {
+      setError(mensajeDeError(err, 'No pudimos ingresar con Google. Intentá de nuevo.'));
     } finally {
       pending.current = false;
       setLoading(false);
@@ -78,13 +88,15 @@ export default function Login() {
               Volvé a disfrutar de Beervana.
             </p>
 
-            <form onSubmit={handleSubmit} aria-busy={loading}>
-              {error && (
-                <div className="bv-register-alert" role="alert">
-                  {error}
-                </div>
-              )}
+            {error && (
+              <div className="bv-register-alert" role="alert">
+                {error}
+              </div>
+            )}
 
+            <BotonGoogle onCredential={handleGoogle} deshabilitado={loading} />
+
+            <form onSubmit={handleSubmit} aria-busy={loading}>
               <div className="bv-register-field">
                 <label htmlFor="login-email">
                   Correo electrónico

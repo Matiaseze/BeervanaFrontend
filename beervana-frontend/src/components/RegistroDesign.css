@@ -102,3 +102,11 @@
   background-position: center;
   background-size: cover;
 }
+
+/* Ingreso con Google. El botón lo dibuja Google dentro de .bv-google-boton,
+   así que desde acá solo se posiciona. */
+.bv-google { margin-bottom: 4px; }
+.bv-google-boton { display:flex; justify-content:center; min-height:44px; }
+.bv-google-separador { display:flex; align-items:center; gap:12px; margin:20px 0 4px; color:#8a7e73; font-size:.875rem; }
+.bv-google-separador::before,
+.bv-google-separador::after { content:''; flex:1; height:1px; background:#e3dcd4; }
