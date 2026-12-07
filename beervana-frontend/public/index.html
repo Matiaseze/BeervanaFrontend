@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
@@ -7,22 +7,49 @@
     <meta name="theme-color" content="#000000" />
     <meta
       name="description"
-      content="Web site created using create-react-app"
+      content="Beervana: tienda de cervezas artesanales. Explorá el catálogo por marca, estilo y tipo de fermentación, y comprá en línea."
     />
+
+    <!--
+      Bebas Neue va autohospedada en vez de pedida a fonts.googleapis.com.
+      Antes entraba por un @import dentro del CSS del bundle, así que el
+      navegador recién se enteraba de que la fuente existía después de bajar y
+      parsear main.css, y de ahí salían dos saltos más (googleapis y gstatic).
+
+      Acá el preload arranca con el HTML y no hay terceros. Es el subconjunto
+      latin (13 KB), que cubre todos los acentos y la ñ.
+
+      Bebas Neue, de Ryoichi Tsunekawa, con licencia SIL Open Font License 1.1.
+    -->
+    <!--
+      El logo del aviso de edad es el elemento LCP: la imagen más grande de la
+      primera pantalla. Precargarlo acá lo desacopla del JavaScript, que antes
+      tenía que bajarse y ejecutarse entero antes de que el navegador supiera
+      siquiera que esta imagen existía.
+    -->
+    <link rel="preload" href="%PUBLIC_URL%/ber1.webp" as="image" fetchpriority="high" />
+
+    <link
+      rel="preload"
+      href="%PUBLIC_URL%/fonts/bebas-neue-latin.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <style>
+      @font-face {
+        font-family: 'Bebas Neue';
+        font-style: normal;
+        font-weight: 400;
+        font-display: swap;
+        src: url('%PUBLIC_URL%/fonts/bebas-neue-latin.woff2') format('woff2');
+      }
+    </style>
+
     <title>Beervana</title>
   </head>
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>Beervana necesita JavaScript para funcionar. Activalo y volvé a cargar la página.</noscript>
     <div id="root"></div>
-    <!--
-      This HTML file is a template.
-      If you open it directly in the browser, you will see an empty page.
-
-      You can add webfonts, meta tags, or analytics to this file.
-      The build step will place the bundled scripts into the <body> tag.
-
-      To begin the development, run `npm start` or `yarn start`.
-      To create a production bundle, use `npm run build` or `yarn build`.
-    -->
   </body>
 </html>

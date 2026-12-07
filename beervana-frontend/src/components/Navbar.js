@@ -3,7 +3,7 @@ import { Dropdown, Navbar as BootstrapNavbar } from 'react-bootstrap';
 import './Navigation.css';
 import CampanitaPagos from './CampanitaPagos';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import logo from '../assets/ber1.webp';
+import logo from '../logo';
 import { ShoppingCart, Package, LogOut, User } from 'react-feather';
 import { useCart } from '../CartContext';
 import { useAuth } from '../AuthContext';
@@ -55,7 +55,7 @@ function Navbar() {
     <BootstrapNavbar expand="lg" variant="dark" expanded={expanded} onToggle={setExpanded} className="beervana-navbar">
       <div className="container-fluid">
         <Link onClick={closeMenu} className="navbar-brand" to="/" data-tooltip="Ir al inicio">
-          <img src={logo} alt="Logo" height="80" />
+          <img src={logo} alt="Logo" width="206" height="80" />
         </Link>
         <BootstrapNavbar.Toggle aria-controls="navbarNav" aria-label="Abrir o cerrar menú" />
         <BootstrapNavbar.Collapse className="justify-content-between" id="navbarNav">

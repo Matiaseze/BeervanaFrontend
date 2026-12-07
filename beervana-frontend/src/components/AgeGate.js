@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import logo from '../assets/ber1.webp';
+import logo from '../logo';
 import './AgeGate.css';
 
 const STORAGE_KEY = 'beervana_age_confirmed';
@@ -81,7 +81,7 @@ export default function AgeGate({ children }) {
   return (
     <main className="bv-age-gate" aria-labelledby="bv-age-title">
       <div className="bv-age-card">
-        <img className="bv-age-logo" src={logo} alt="Beervana" width="210" height="85" />
+        <img className="bv-age-logo" src={logo} alt="Beervana" width="210" height="85" fetchPriority="high" />
         <h1 id="bv-age-title" ref={heading} tabIndex={-1}>¿Tenés 18 años o más?</h1>
         <p>Confirmá tu edad para entrar a la tienda.</p>
         <div className="bv-age-actions">

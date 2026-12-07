@@ -1,4 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
 
 :root {
   --color-bg: #0A1E36;
@@ -216,6 +215,5 @@ body {
   .beervana-home .producto-img { height:220px; }
 }
 @media (prefers-reduced-motion:reduce) {
-  .beervana-hero *, .beervana-home .carousel *, .beervana-home [data-aos] { transition:none!important; animation:none!important; }
-  .beervana-home [data-aos] { opacity:1!important; transform:none!important; }
+  .beervana-hero *, .beervana-home .carousel * { transition:none!important; animation:none!important; }
 }

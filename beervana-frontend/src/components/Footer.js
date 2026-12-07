@@ -2,7 +2,7 @@ import React from 'react';
 import './Footer.css';
 import './Navigation.css';
 import { Link } from 'react-router-dom';
-import logo from '../assets/ber1.webp';
+import logo from '../logo';
 import redes from './iconosRedes';
 
 function Footer() {
