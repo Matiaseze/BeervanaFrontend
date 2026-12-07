@@ -7,9 +7,7 @@ import { toast } from 'react-toastify';
 // Crea el contexto que comparte el estado de la sesión
 const AuthContext = createContext();
 
-/* Recupera la sesión guardada en este navegador
- * Si existe un token, devuelve un objeto con ese token.
- * Si no existe, devuelve null*/
+/** Recupera la sesión guardada en este navegador, si hay alguna. */
 const leerSesionGuardada = () => {
   const token = localStorage.getItem('token');
 
@@ -28,11 +26,7 @@ export const AuthProvider = ({ children }) => {
 
   const navigate = useNavigate();
 
-  /*completa el inicio de sesión después de recibir el token
-   * iniciarSesionCarrito guarda el token y recupera el carrito de la cuenta. Si había productos invitados, 
-   * los combina y trata de guardar el resultado en el backend.
-   * Devuelve true si terminó correctamente o false si quedó
-   * pendiente la sincronización del carrito*/
+  /** Completa el inicio de sesión una vez que llegó el token. */
   const login = async (token, userId) => {
     const sincronizado = await iniciarSesionCarrito(token, userId);
 
@@ -41,19 +35,7 @@ export const AuthProvider = ({ children }) => {
     return sincronizado;
   };
 
-  /**
-   * Cierra la sesión del usuario.
-   *
-   * Primero espera el guardado del carrito. Si esa función
-   * lanza un error, muestra el mensaje y no cierra la sesión.
-   *
-   * Después solicita al backend que cierre la sesión y limpia
-   * la sesión de este navegador. No vacía el carrito de la cuenta
-   * en la base de datos.
-   *
-   * Devuelve true si completó la salida local o false si se
-   * detuvo por un error al guardar el carrito.
-   */
+  /** Cierra la sesión del usuario. Primero espera el guardado del carrito. */
   const logout = async () => {
     try {
       await guardarAntesDeSalir();

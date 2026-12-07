@@ -23,9 +23,8 @@ export const cancelarPedido = (codigo) => api.post(`/pedidos/${codigo}/cancelar`
 export const confirmarPedido = (codigo) => api.post(`/pedidos/${codigo}/confirmar`);
 
 // ── Mostrador (solo personal) ───────────────────────────────────────────────
-// El cobro es presencial, así que registrarlo no es una acción del cliente:
-// si lo fuera, marcaría su propio pedido como pagado sin pagar. El backend
-// responde 403 a quien no sea del personal.
+// El cobro es presencial, así que registrarlo no es una acción del cliente: si
+// lo fuera, marcaría su propio pedido como pagado sin pagar.
 
 // Busca el pedido por el código que el cliente trae impreso
 export const buscarPedidoPorCodigo = (codigo) =>

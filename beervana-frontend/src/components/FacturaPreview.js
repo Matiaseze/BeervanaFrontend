@@ -6,19 +6,7 @@ import Footer from '../components/Footer';
 import './FacturaPreview.css';
 import CargaPedido from './CargaPedido';
 
-/**
- * Vista previa de la factura, con el mismo aspecto que va a tener impresa.
- *
- * El PDF se genera con el diálogo de impresión del navegador ("Guardar como
- * PDF"), no con una librería. Sale un PDF vectorial —texto seleccionable, no
- * una imagen— sin sumar dependencias, y el template es HTML/CSS común, fácil
- * de retocar. Los estilos de @media print en FacturaPreview.css esconden el
- * navbar, el footer y los botones.
- *
- * Si más adelante hace falta emitirla desde el servidor (por ejemplo para
- * mandarla por mail), el camino es dompdf en el backend reusando este mismo
- * diseño.
- */
+/** Vista previa de la factura, con el mismo aspecto que va a tener impresa. */
 
 // Datos del emisor. Cuando existan de verdad, salen de la configuración.
 const EMISOR = {

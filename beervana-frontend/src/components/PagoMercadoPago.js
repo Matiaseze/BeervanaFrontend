@@ -13,14 +13,8 @@ const CADA = 3000;
 const TOPE = 100;
 
 /**
- * ¿Estamos en un celular?
- *
- * Importa porque cambia qué se le puede ofrecer: en el celular un QR no sirve,
- * nadie puede escanear su propia pantalla. Ahí lo que corresponde es mandarlo al
- * checkout, que si tiene la app de Mercado Pago instalada se abre en la app.
- *
- * Se mira el puntero y no el ancho de la ventana: una notebook con la ventana
- * angosta sigue siendo una computadora, y ahí el QR sí sirve.
+ * ¿Estamos en un celular? Importa porque cambia qué se le puede ofrecer: en el
+ * celular un QR no sirve, nadie puede escanear su propia pantalla.
  */
 function esCelular() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
@@ -46,24 +40,7 @@ const estiloBotonSecundario = {
   padding: '0.5rem 1rem',
 };
 
-/**
- * Pago con Mercado Pago: dos caminos, a elección del cliente.
- *
- *   QR          se muestra acá y se escanea con la app de MP desde el celular.
- *   Otro medio  se abre el checkout de MP en otra pestaña: tarjeta, dinero en
- *               cuenta, efectivo. Lo que MP ofrezca.
- *
- * Los dos cobran el mismo pedido y da igual por cuál entre la plata: el pago
- * vuelve etiquetado con el código. Por eso, elija lo que elija, esta pantalla
- * se queda esperando y avisa sola cuando se acredita. Esa espera no es un
- * lujo: en desarrollo no se le mandan back_urls a MP porque rechaza localhost,
- * así que el cliente NUNCA vuelve solo desde la otra pestaña.
- *
- * El cobro se pide al apretar un botón y NO al abrir la pantalla, porque una
- * caja de Mercado Pago tiene una sola orden activa por vez: si se disparara
- * solo, un cliente mirando su pedido le pisaría el QR al cajero que está
- * esperando que le paguen en el mostrador.
- */
+/** Pago con Mercado Pago: dos caminos, a elección del cliente. */
 function PagoMercadoPago({ codigo, deshabilitado, pagoInicial, iniciarDesdeCarrito, mostrarPagoDelCarrito }) {
   const navigate = useNavigate();
 

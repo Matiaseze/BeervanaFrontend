@@ -85,15 +85,9 @@ function DetallePedido({ desdeCarrito = false }) {
   useActualizarPedidos(actualizar);
 
   /**
-   * Vuelta desde el checkout de Mercado Pago.
-   *
-   * No alcanza con leer ?pago=exito y creerle: ese parámetro lo pone MP en la
-   * URL del navegador y cualquiera puede escribirlo a mano. Lo que decide es lo
-   * que responde nuestro backend, que a su vez le pregunta a MP.
-   *
-   * Se consulta varias veces porque la acreditación no es instantánea: el
-   * cliente puede volver antes de que MP termine de procesar, y una sola
-   * consulta lo dejaría viendo "pendiente" sobre un pago que sí entró.
+   * Vuelta desde el checkout de Mercado Pago. No alcanza con leer ?pago=exito
+   * y creerle: ese parámetro lo pone MP en la URL del navegador y cualquiera
+   * puede escribirlo a mano.
    */
   useEffect(() => {
     const resultado = parametros.get('pago');

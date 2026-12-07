@@ -7,14 +7,7 @@ import { obtenerPedido } from '../services/pedidos';
 import Footer from '../components/Footer';
 import './FacturaPreview.css';
 
-/**
- * Comprobante que el cliente imprime o descarga para pagar en el local.
- *
- * NO es la factura: la factura se emite cuando el cajero cobra. Emitirla antes
- * sería volver al problema de tener comprobantes de ventas que nunca ocurrieron.
- * Este papel solo dice "reservé esto, vengo a pagarlo", y lo que lo vuelve
- * verificable es el código del pedido.
- */
+/** Comprobante que el cliente imprime o descarga para pagar en el local. */
 
 const EMISOR = {
   nombre: 'Beervana',
