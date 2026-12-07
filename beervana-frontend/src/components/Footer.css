@@ -62,12 +62,8 @@
   text-decoration: none;
 }
 
-.footer-custom .social-icons i {
+.footer-custom .social-icons svg {
   display: block;
-  line-height: 1;
-}
-
-.footer-custom .social-icon-x {
   width: 21px;
   height: 21px;
   fill: currentColor;
