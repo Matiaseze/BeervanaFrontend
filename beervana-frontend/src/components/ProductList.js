@@ -1,308 +1,218 @@
-import React, { useState, useEffect } from 'react';
-import AOS from 'aos';
-import 'aos/dist/aos.css';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronDown, Search, Sliders, ShoppingCart, X } from 'react-feather';
 import api from '../services/api';
 import { useCart } from '../CartContext';
-import { Trash2 } from 'react-feather';
-import Footer from '../components/Footer';
-
-function ProductList() {
-  const chocolate = '#7b4b32';
-  const [selectedProduct, setSelectedProduct] = useState(null);
+import Footer from './Footer';
+import { disponible, precioVigente, filtrar, opciones, precio, texto } from '../utils/catalogo';
+import './Catalogo.css';
+export default function ProductList() {
   const [products, setProducts] = useState([]);
-  const [search, setSearch] = useState('');
-  const [marcaFilter, setMarcaFilter] = useState('');
-  const [estiloFilter, setEstiloFilter] = useState('');
-  const [envaseFilter, setEnvaseFilter] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
-  const [allProducts, setAllProducts] = useState([]);
-  const [cantidades, setCantidades] = useState({});
-
-  // Paginación
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 12;
-
-  const { addToCart } = useCart();
-
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const [open, setOpen] = useState(false);
+  const [resetVersion, setResetVersion] = useState(0);
+  const {
+    addToCart,
+    cartItems
+  } = useCart();
   useEffect(() => {
-    AOS.init({ duration: 800 });
-  }, []);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        setIsLoading(true);
-        const params = {};
-        const response = await api.get('/cervezas', { params });
-        setProducts(response.data);
-        setAllProducts(response.data);  // Todos los productos originales
-        setCurrentPage(1);
-      } catch (error) {
-        console.error('Error al obtener cervezas:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchProducts();
-  }, []);
-
-  useEffect(() => {
-    let filtrados = allProducts;
-
-    if (marcaFilter) {
-      filtrados = filtrados.filter(p => p.marca?.id?.toString() === marcaFilter);
-    }
-    if (estiloFilter) {
-      filtrados = filtrados.filter(p => p.estilo?.id?.toString() === estiloFilter);
-    }
-    if (search.trim() !== '') {
-      filtrados = filtrados.filter(p => p.nombre.toLowerCase().includes(search.toLowerCase()));
-    }
-
-    setProducts(filtrados);
-  }, [marcaFilter, estiloFilter, search, allProducts]);
-
-  const marcasDisponibles = [...new Map(allProducts.map(p => [p.marca?.id, p.marca])).values()].filter(Boolean);
-  const estilosDisponibles = [...new Map(allProducts.map(p => [p.estilo?.id, p.estilo])).values()].filter(Boolean);
-  const envases = [...new Set(products.map(p => p.tipo_envase).filter(Boolean))];
-
-
-
-  const handleCantidadChange = (productId, value, stock) => {
-    // Solo permitir números enteros positivos hasta el stock
-    const cantidad = parseInt(value, 10);
-    if (!isNaN(cantidad) && cantidad >= 0 && cantidad <= stock) {
-      setCantidades(prev => ({ ...prev, [productId]: cantidad }));
-    }
+    const controller = new AbortController();
+    setLoading(true);
+    setError('');
+    api.get('/cervezas', {
+      signal: controller.signal
+    }).then(res => {
+      if (!Array.isArray(res.data)) throw new Error('Formato inesperado');
+      setProducts(res.data);
+    }).catch(err => {
+      if (!controller.signal.aborted) setError('No pudimos cargar las cervezas. Intentá nuevamente.');
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
+  }, [attempt]);
+  const brands = useMemo(() => opciones(products, 'marca'), [products]);
+  const styles = useMemo(() => opciones(products, 'estilo'), [products]);
+  const packages = useMemo(() => [...new Set(products.map(p => p.tipo_envase).filter(Boolean))].sort(), [products]);
+  const filtered = useMemo(() => filtrar(products, params), [products, params]);
+  const pages = Math.max(1, Math.ceil(filtered.length / 12));
+  const page = Math.min(pages, Math.max(1, Number.parseInt(params.get('pagina'), 10) || 1));
+  const update = (key, value) => {
+    const next = new URLSearchParams(params);
+    next.delete('pagina');
+    value ? next.set(key, value) : next.delete(key);
+    setParams(next, {
+      replace: key === 'q'
+    });
   };
-
-
-  const formatPrice = (price) =>
-    new Intl.NumberFormat('es-AR', {
-      style: 'currency',
-      currency: 'ARS',
-      minimumFractionDigits: 2,
-    }).format(price);
-
-  const handleAgregar = async (product) => {
-    await addToCart(product, cantidades[product.id] || 1);
+  const toggle = (key, value) => {
+    if (params.getAll(key).includes(value)) {
+      remove(key, value);
+      return;
+    }
+    const next = new URLSearchParams(params);
+    next.append(key, value);
+    next.delete('pagina');
+    setParams(next);
   };
-
-
-  const filteredProducts = products.filter(product =>
-    product.nombre.toLowerCase().includes(search.toLowerCase()) &&
-    (envaseFilter === '' || product.tipo_envase === envaseFilter)
-  );
-
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
-
-  const limpiarFiltros = () => {
-    setSearch('');
-    setMarcaFilter('');
-    setEstiloFilter('');
-    setEnvaseFilter('');
+  const setPriceRange = (min, max) => {
+    const next = new URLSearchParams(params);
+    next.delete('pagina');
+    for (const [key, value] of [['min', min], ['max', max]]) {
+      if (value === '') next.delete(key);
+      else next.set(key, value);
+    }
+    setParams(next);
   };
-
-  return (
-    <>
-      <div style={{ background: 'linear-gradient(to right, #e0bc98, #e7caae)', minHeight: '100vh', padding: '2rem' }}>
-        <div className="container py-5">
-          {/* Filtros */}
-          <div className="row mb-4">
-            <div className="col-md-3">
-              <input
-                type="text"
-                className="form-control placeholder-chocolate"
-                placeholder="Buscar por nombre..."
-                style={{ border: `1.5px solid ${chocolate}`, color: chocolate }}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <div className="col-md-3">
-              <select className="form-select" style={{ border: `1.5px solid ${chocolate}`, color: chocolate }} value={marcaFilter} onChange={(e) => setMarcaFilter(e.target.value)}>
-                <option value="">Todas las marcas</option>
-                {marcasDisponibles.map((m) => (
-                  <option key={m.id} value={m.id}>{m.nombre}</option>
-                ))}
-              </select>
-            </div>
-            <div className="col-md-3">
-              <select className="form-select" style={{ border: `1.5px solid ${chocolate}`, color: chocolate }} value={estiloFilter} onChange={(e) => setEstiloFilter(e.target.value)}>
-                <option value="">Todos los estilos</option>
-                {estilosDisponibles.map((e) => (
-                  <option key={e.id} value={e.id}>{e.nombre}</option>
-                ))}
-              </select>
-            </div>
-            <div className="col-md-3 d-flex align-items-center gap-2">
-              <select className="form-select w-100" style={{ border: `1.5px solid ${chocolate}`, color: chocolate }} value={envaseFilter} onChange={(e) => setEnvaseFilter(e.target.value)}>
-                <option value="">Todos los envases</option>
-                {envases.map((env, i) => (
-                  <option key={i} value={env}>{env}</option>
-                ))}
-              </select>
-              <button className="btn btn-sm btn-outline-secondary" onClick={limpiarFiltros} style={{ color: chocolate, borderColor: chocolate, padding: '4px 6px' }} title="Limpiar filtros">
-                <Trash2 size={16} />
-              </button>
-            </div>
-          </div>
-
-          {/* Cargando */}
-          {isLoading ? (
-            <div className="text-center py-5 fs-4 text-muted">Cargando productos...</div>
-          ) : (
-            <>
-              {/* Productos */}
-              <div className="row g-4">
-                {paginatedProducts.map((product) => (
-                  <div key={product.id} className="col-sm-6 col-lg-4" data-aos="fade-up">
-                    <div className="card bg-white h-100 rounded-4" style={{
-                      border: `2px solid ${chocolate}`,
-                      color: chocolate,
-                      boxShadow: '0 2px 6px rgba(123, 75, 50, 0.15)',
-                      transition: 'box-shadow 0.3s ease',
-                    }}
-                      onMouseEnter={e => e.currentTarget.style.boxShadow = '0 6px 15px rgba(123, 75, 50, 0.4)'}
-                      onMouseLeave={e => e.currentTarget.style.boxShadow = '0 2px 6px rgba(123, 75, 50, 0.15)'}
-                    >
-                      <div className="position-relative text-center bg-light rounded-top py-3">
-                        <img src={product.imagen} alt={product.nombre} className="img-fluid" style={{ maxHeight: '180px', objectFit: 'contain' }} />
-                        {product.estilo && (
-                          <p className="card-title" style={{ color: chocolate, margin: '0.25rem 0' }}>
-                            Estilo: {product.estilo.nombre}
-                          </p>
-                        )}
-                        <span className="badge position-absolute top-0 end-0 m-2" style={{ backgroundColor: chocolate, color: 'white' }}>
-                          {product.graduacion}%
-                        </span>
-                        {/* Muestra stock si esta disponible */}
-                        {typeof product.stock !== 'undefined' && (
-                          <p className="card-title" style={{ color: chocolate, margin: '0.25rem 0' }}>
-                            Stock: {product.stock}
-                          </p>
-                        )}
-                      </div>
-                      <div className="card-body text-center">
-                        <h5 className="card-title" style={{ color: chocolate }}>{product.nombre}</h5>
-                        <div className="fw-bold fs-5" style={{ color: chocolate }}>
-                          {formatPrice(product.precio)}
-                        </div>
-                      </div>
-
-                      <div className="card-footer bg-transparent border-top-0 d-flex flex-column align-items-center py-3">
-                        {/* Input de cantidad */}
-                        <div className="d-flex align-items-center mb-2">
-                          <input
-                            type="number"
-                            min="1"
-                            max={product.stock}
-                            value={cantidades[product.id] || 1}
-                            onChange={(e) => handleCantidadChange(product.id, e.target.value, product.stock)}
-                            className="form-control form-control-sm"
-                            style={{ width: '70px', marginRight: '0.5rem' }}
-                          />
-                          <span>Unidades</span>
-                        </div>
-
-                        {/* Botones */}
-                        <div className="d-flex gap-2">
-                          <button
-                            className="btn"
-                            style={{ backgroundColor: chocolate, color: 'white', border: `1.5px solid ${chocolate}` }}
-                            onClick={() => {
-                              const cantidad = cantidades[product.id] || 1;
-                              if (cantidad > 0 && cantidad <= product.stock) {
-                                handleAgregar(product, cantidad);
-                              } else {
-                                alert('Cantidad inválida');
-                              }
-                            }}
-                          >
-                            + Agregar
-                          </button>
-                          <button
-                            className="btn"
-                            title="Ver detalles"
-                            style={{
-                              borderRadius: '5px',
-                              border: `1.5px solid ${chocolate}`,
-                              color: chocolate,
-                              backgroundColor: 'transparent',
-                              fontWeight: '600',
-                              padding: '0.35rem 1rem',
-                            }}
-                            onClick={() => setSelectedProduct(product)}
-                          >
-                            Ver
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Controles de paginación */}
-              {totalPages > 1 && (
-                <div className="d-flex justify-content-center mt-4 gap-2">
-                  <button className="btn btn-sm btn-outline-secondary" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
-                    Anterior
-                  </button>
-                  <span className="align-self-center">Página {currentPage} de {totalPages}</span>
-                  <button className="btn btn-sm btn-outline-secondary" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>
-                    Siguiente
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-
-          {/* Modal de detalles (sin cambios) */}
-          {selectedProduct && (
-            <div className="modal fade show" style={{ display: 'block' }} tabIndex="-1">
-              <div className="modal-dialog modal-dialog-centered">
-                <div className="modal-content" style={{ border: `2px solid ${chocolate}` }}>
-                  <div className="modal-header">
-                    <h5 className="modal-title">{selectedProduct.nombre}</h5>
-                    <button type="button" className="btn-close" onClick={() => setSelectedProduct(null)} />
-                  </div>
-                  <div className="modal-body text-center">
-                    <img src={selectedProduct.imagen} alt={selectedProduct.nombre} className="img-fluid mb-3" style={{ maxHeight: '200px', objectFit: 'contain' }} />
-                    <p>{selectedProduct.descripcion}</p>
-                    <p><strong>Alcohol:</strong> {selectedProduct.graduacion}%</p>
-                    <p><strong>Amargor:</strong> {selectedProduct.ibu}</p>
-                    <p><strong>Envase:</strong> {selectedProduct.tipo_envase}</p>
-                  </div>
-                  <div className="modal-footer">
-                    <button className="btn" style={{
-                      borderRadius: '5px',
-                      border: `1.5px solid ${chocolate}`,
-                      color: chocolate,
-                      backgroundColor: 'transparent',
-                      fontWeight: '600',
-                      padding: '0.35rem 1rem',
-                    }} onClick={() => setSelectedProduct(null)}>Cerrar</button>
-                    <button className="btn" style={{ backgroundColor: chocolate, color: 'white', border: `1.5px solid ${chocolate}` }} onClick={() => {
-                      addToCart(selectedProduct.id, 1);
-                      setSelectedProduct(null);
-                    }}>
-                      Agregar al carrito
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-      <Footer />
-    </>
-  );
+  const clearFilters = () => {
+    const next = new URLSearchParams(params);
+    ['marca', 'estilo', 'min', 'max', 'envase', 'alcohol', 'pagina'].forEach(key => next.delete(key));
+    setResetVersion(version => version + 1);
+    setParams(next);
+  };
+  const labels = {
+    q: 'Búsqueda',
+    min: 'Desde $',
+    max: 'Hasta $',
+    envase: 'Envase',
+    alcohol: 'Alcohol hasta'
+  };
+  const chips = [...params.entries()].filter(([key]) => !['orden', 'pagina'].includes(key));
+  const remove = (key, value) => {
+    const next = new URLSearchParams(params);
+    const values = next.getAll(key);
+    next.delete(key);
+    values.filter(v => v !== value).forEach(v => next.append(key, v));
+    next.delete('pagina');
+    setParams(next);
+  };
+  const chipLabel = (key, value) => key === 'marca' ? brands.find(b => String(b.id) === value)?.nombre || 'Marca' : key === 'estilo' ? styles.find(s => String(s.id) === value)?.nombre || 'Estilo' : `${labels[key] || key}: ${value}${key === 'alcohol' ? '%' : ''}`;
+  const count = chips.filter(([key]) => key !== 'q').length;
+  return <><main className="bv-catalog">
+  <header className="bv-catalog-hero"><div className="bv-catalog-container"><span className="bv-eyebrow">Nuestra selección</span><h1>Buenas birras, sin vueltas.</h1><p>Buscá por estilo, descubrí una marca y elegí tu próxima favorita.</p></div></header>
+  <div className="bv-catalog-container bv-catalog-layout">
+   <section className="bv-toolbar" aria-label="Buscar y ordenar cervezas">
+    <div className="bv-search-row">
+     <label className="bv-search"><Search size={20} aria-hidden="true" /><span className="visually-hidden">Buscar cerveza, marca o estilo</span><input type="search" placeholder="Buscar cerveza o marca" value={params.get('q') || ''} onChange={e => update('q', e.target.value)} /></label>
+     <label className="bv-sort"><span className="visually-hidden">Ordenar productos</span><select value={params.get('orden') || 'nombre'} onChange={e => update('orden', e.target.value)}><option value="nombre">Nombre A–Z</option><option value="precio-asc">Menor precio</option><option value="precio-desc">Mayor precio</option></select></label>
+    </div>
+   </section>
+   <aside className="bv-filter-panel" aria-label="Filtros del catálogo">
+    <button type="button" className="bv-outline bv-filter-trigger" aria-controls="catalog-filters" aria-expanded={open} onClick={() => setOpen(!open)}>
+     <Sliders size={18} aria-hidden="true" /> Filtrar{count > 0 ? ` (${count})` : ''}
+     <ChevronDown size={18} aria-hidden="true" />
+    </button>
+    <div id="catalog-filters" className={open ? 'bv-filter-content is-open' : 'bv-filter-content'}>
+     <div className="bv-filter-heading">
+      <h2><Sliders size={20} aria-hidden="true" /> Afiná tu búsqueda</h2>
+      <button type="button" className="bv-filter-clear" onClick={clearFilters}>Limpiar filtros</button>
+     </div>
+     <FilterOptions label="Estilo" options={styles} selected={params.getAll('estilo')} onToggle={id => toggle('estilo', id)} />
+     <FilterOptions key={resetVersion} label="Marca" options={brands} selected={params.getAll('marca')} onToggle={id => toggle('marca', id)} searchable />
+     <PriceFilter key={resetVersion} min={params.get('min') || ''} max={params.get('max') || ''} onCommit={setPriceRange} />
+     <details className="bv-more-filters">
+      <summary>Más filtros <span>Envase y alcohol</span><ChevronDown size={18} aria-hidden="true" /></summary>
+      <label>Envase<select value={params.get('envase') || ''} onChange={e => update('envase', e.target.value)}><option value="">Todos</option>{packages.map(value => <option key={value}>{value}</option>)}</select></label>
+      <label>Alcohol máximo (%)<input type="number" min="0" max="100" step="any" value={params.get('alcohol') || ''} onChange={e => {
+        if (e.target.validity.valid) update('alcohol', e.target.value);
+      }} /></label>
+     </details>
+    </div>
+   </aside>
+   <section className="bv-catalog-results" aria-label="Resultados del catálogo">
+    <div className="bv-results-summary">
+     <div className="bv-active-filters">{chips.map(([key, value]) => <button type="button" key={`${key}-${value}`} onClick={() => remove(key, value)} aria-label={`Quitar ${chipLabel(key, value)}`}>{chipLabel(key, value)} <X size={14} aria-hidden="true" /></button>)}</div>
+     <span className="bv-count" role="status">{loading ? 'Cargando…' : !error && `${filtered.length} ${filtered.length === 1 ? 'cerveza' : 'cervezas'}`}</span>
+    </div>
+   {loading ? <p className="bv-message" role="status">Estamos preparando la selección…</p> : error ? <div className="bv-message" role="alert"><p>{error}</p><button className="bv-primary" onClick={() => setAttempt(n => n + 1)}>Reintentar</button></div> : !filtered.length ? <div className="bv-message"><h2>No encontramos cervezas con esos filtros.</h2><button className="bv-outline" onClick={() => setParams({})}>Ver todas</button></div> : <>
+    <div className="bv-product-grid">{filtered.slice((page - 1) * 12, page * 12).map(product => {
+              const remaining = Math.max(0, disponible(product) - (cartItems.find(i => i.id === product.id)?.cantidad || 0));
+              const target = `/productos/${product.id}`;
+              return <article className="bv-product-card" key={product.id}>
+      <Link className="bv-product-photo" to={target} state={{
+                  catalogSearch: params.toString()
+                }} aria-label={`Ver ${product.nombre}`}><img src={product.imagen} alt={product.nombre} loading="lazy" onError={e => {
+                    e.currentTarget.style.display = 'none';
+                  }} /></Link>
+      <div className="bv-product-body"><span className="bv-brand">{product.marca?.nombre}</span><h2><Link to={target} state={{
+                      catalogSearch: params.toString()
+                    }}>{product.nombre}</Link></h2><p className="bv-meta">{[product.estilo?.nombre, product.capacidad].filter(Boolean).join(' · ')}</p><p className="bv-tasting">{product.graduacion != null ? `${product.graduacion}% alc.` : ''}{product.ibu != null ? ` · ${product.ibu} IBU` : ''}</p>
+       <div className="bv-card-bottom"><strong>{precio(precioVigente(product))}</strong><button className="bv-primary bv-cart-button" disabled={!remaining} aria-label={`Agregar ${product.nombre} al carrito`} data-tooltip={remaining ? 'Agregar una unidad' : disponible(product) ? 'Ya agregaste las unidades disponibles' : 'Sin stock'} onClick={() => addToCart({
+                      ...product,
+                      stock: disponible(product)
+                    }, 1)}><ShoppingCart size={19} /></button></div>{!remaining && <small>{disponible(product) ? 'Máximo en tu carrito' : 'Sin stock'}</small>}
+      </div></article>;
+            })}</div>
+    {pages > 1 && <nav className="bv-pagination" aria-label="Páginas del catálogo"><button className="bv-outline" disabled={page === 1} onClick={() => update('pagina', String(page - 1))}>Anterior</button><span>Página {page} de {pages}</span><button className="bv-outline" disabled={page === pages} onClick={() => update('pagina', String(page + 1))}>Siguiente</button></nav>}
+   </>}
+   </section>
+  </div>
+ </main><Footer /></>;
 }
 
-export default ProductList;
+function FilterOptions({ label, options, selected, onToggle, searchable = false }) {
+  const [query, setQuery] = useState('');
+  const matches = options.filter(option => texto(option.nombre).includes(texto(query.trim())));
+
+  return <fieldset className="bv-filter-group">
+    <legend>{label}</legend>
+    {searchable && <label className="bv-search">
+      <Search size={17} aria-hidden="true" />
+      <span className="visually-hidden">Buscar marca</span>
+      <input type="search" placeholder="Buscar marca…" value={query} onChange={event => setQuery(event.target.value)} />
+    </label>}
+    <div className="bv-filter-options">
+      {matches.map(({ id, nombre }) => <label key={id}>
+        <input type="checkbox" checked={selected.includes(String(id))} onChange={() => onToggle(String(id))} />
+        {nombre}
+      </label>)}
+      {query && !matches.length && <p>No hay marcas que coincidan.</p>}
+    </div>
+  </fieldset>;
+}
+
+function PriceFilter({ min, max, onCommit }) {
+  const [draftMin, setDraftMin] = useState(min);
+  const [draftMax, setDraftMax] = useState(max);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    setDraftMin(min);
+    setDraftMax(max);
+    setError('');
+  }, [min, max]);
+
+  const commit = form => {
+    if (!form.checkValidity() || (draftMin && draftMax && Number(draftMin) > Number(draftMax))) {
+      setError('Ingresá un rango válido. El mínimo no puede superar al máximo.');
+      return;
+    }
+
+    setError('');
+    if (draftMin !== min || draftMax !== max) onCommit(draftMin, draftMax);
+  };
+
+  return <form noValidate onSubmit={event => {
+    event.preventDefault();
+    commit(event.currentTarget);
+  }} onKeyDown={event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      commit(event.currentTarget);
+    }
+  }} onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget)) commit(event.currentTarget);
+  }}>
+    <fieldset className="bv-filter-group">
+      <legend>Precio</legend>
+      <div className="bv-price-range">
+        <label><span className="visually-hidden">Desde $</span><input type="number" min="0" step="0.01" placeholder="Desde $" value={draftMin} onChange={event => setDraftMin(event.target.value)} aria-describedby={error ? 'bv-price-error' : undefined} /></label>
+        <label><span className="visually-hidden">Hasta $</span><input type="number" min="0" step="0.01" placeholder="Hasta $" value={draftMax} onChange={event => setDraftMax(event.target.value)} aria-describedby={error ? 'bv-price-error' : undefined} /></label>
+      </div>
+      {error && <p className="bv-error" id="bv-price-error" role="alert">{error}</p>}
+    </fieldset>
+  </form>;
+}

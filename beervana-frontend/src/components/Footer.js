@@ -1,41 +1,36 @@
 import React from 'react';
 import './Footer.css';
-import logo from '../assets/Ber.png'; 
+import './Navigation.css';
+import { Link } from 'react-router-dom';
+import logo from '../logo';
+import redes from './iconosRedes';
 
 function Footer() {
   return (
     <footer className="footer-custom">
-      <img src={logo} alt="Beervana Logo" height="100" className="footer-logo" />
+      <img src={logo} alt="Beervana Logo" width="206" height="80" loading="lazy" decoding="async" className="footer-logo" />
       
       <div className="social-icons">
-        <a href="https://facebook.com" target="_blank" rel="noopener noreferrer">
-          <i className="fab fa-facebook-f"></i>
-        </a>
-        <a href="https://instagram.com" target="_blank" rel="noopener noreferrer">
-          <i className="fab fa-instagram"></i>
-        </a>
-        <a href="https://twitter.com" target="_blank" rel="noopener noreferrer">
-          <i className="fab fa-twitter"></i>
-        </a>
-        <a href="https://youtube.com" target="_blank" rel="noopener noreferrer">
-          <i className="fab fa-youtube"></i>
-        </a>
-        <a href="https://tiktok.com" target="_blank" rel="noopener noreferrer">
-          <i className="fab fa-tiktok"></i>
-        </a>
+        {redes.map(({ nombre, url, path }) => (
+          <a key={nombre} href={url} target="_blank" rel="noopener noreferrer" aria-label={nombre}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={path} />
+            </svg>
+          </a>
+        ))}
       </div>
 
       <div className="footer-links">
-        <a href="https://docs.google.com/document/d/1WDDi6XGsK5L1VJSZ5RV_hC4OFw4ulezdRIrrC9KFBB0/edit?usp=sharing" target="_blank">Términos y Condiciones</a>
-        <a href="https://www.privacypolicies.com/live/840b84b9-7fda-428b-b041-0e45ce994df9" target="_blank">Política de Privacidad</a>
-        <a href="/sobre-nosotros">Información oficial de la compañía</a>
+        <Link to="/terminos-y-condiciones">Términos y Condiciones</Link>
+        <a href="https://www.privacypolicies.com/live/840b84b9-7fda-428b-b041-0e45ce994df9" target="_blank" rel="noreferrer">Política de Privacidad</a>
+        <Link to="/sobre-nosotros">Información oficial de la compañía</Link>
       </div>
 
       <p className="footer-warning">
         Beber con moderación. Prohibida su venta a menores de 18 años. No comparta el contenido con menores.
       </p>
       
-      <small>© 2025 Beervana - Todos los derechos reservados</small>
+      <small>© {new Date().getFullYear()} Beervana - Todos los derechos reservados</small>
     </footer>
   );
 }

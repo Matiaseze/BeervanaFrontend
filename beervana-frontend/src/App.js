@@ -1,42 +1,22 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import ProductList from './components/ProductList';
-import Home from './components/Home';
-import Registro from './components/Registro';
-import SobreNosotros from './components/SobreNosotros';
-import Cart from './components/Cart';
-import Navbar from './components/Navbar';
-import Login from './components/Login';
-import Pago from './components/Pago';
-import { CartProvider } from './CartContext'; // <- importás el provider
-import { AuthProvider } from './AuthContext';
-import { ToastContainer } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
-import ProtectedRoute from './ProtectedRoute'; // Para las rutas protegidas
+import React, { Suspense, lazy } from 'react';
+import AgeGate from './components/AgeGate';
+import Cargando from './components/Cargando';
+import EtiquetasBotones from './components/EtiquetasBotones';
+
+/* webpackPrefetch hace que el navegador baje la tienda por su cuenta, con la
+   prioridad más baja, mientras se muestra el aviso de edad. */
+const Tienda = lazy(() => import(/* webpackPrefetch: true */ './Tienda'));
 
 function App() {
   return (
-    <Router>
-      <AuthProvider>
-        <CartProvider>
-          <Navbar />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/productos" element={
-              <ProtectedRoute>
-                <ProductList />
-              </ProtectedRoute>
-            } />
-            <Route path="/cart" element={<Cart />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/registro" element={<Registro />} />
-            <Route path="/sobre-nosotros" element={<SobreNosotros />} />
-            <Route path="/pago" element={<Pago />} />
-          </Routes>
-          <ToastContainer position="top-center" autoClose={3000} />
-        </CartProvider>
-      </AuthProvider>
-    </Router>
+    <>
+      <EtiquetasBotones />
+      <AgeGate>
+        <Suspense fallback={<Cargando />}>
+          <Tienda />
+        </Suspense>
+      </AgeGate>
+    </>
   );
 }
 

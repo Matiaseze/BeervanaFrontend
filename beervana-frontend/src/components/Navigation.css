@@ -1,0 +1,95 @@
+:root { --beervana-chrome:#212529; --beervana-amber:#f0ad32; --beervana-cream:#f7f1e7; }
+.beervana-navbar.navbar, .footer-custom { background-color:var(--beervana-chrome); color:var(--beervana-cream); }
+.beervana-navbar { padding:12px 0; }
+.beervana-navbar .container-fluid { max-width:1320px; gap:12px; padding-inline:clamp(16px,3vw,40px); }
+.beervana-navbar .navbar-brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  margin-right: 24px;
+}
+
+.beervana-navbar .navbar-brand img {
+  width: 190px;
+  height: 70px;
+  max-width: none;
+  object-fit: contain;
+}
+.beervana-navbar .nav-link { color:var(--beervana-cream); }
+.beervana-navbar .nav-link:hover { color:var(--beervana-amber); }
+.beervana-nav-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.beervana-nav-actions .btn { margin:0!important; min-height:44px; justify-content:center; }
+.beervana-navbar .navbar-toggler { min-height:44px; }
+.footer-custom { padding:28px 20px; }
+.footer-custom .footer-logo { height:80px; max-width:100%; object-fit:contain; }
+.footer-custom .footer-links { gap:12px 24px; }
+.footer-custom .footer-links a { overflow-wrap:anywhere; }
+.footer-custom .social-icons { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+.footer-custom .social-icons a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; margin:0; }
+.footer-custom a:focus-visible, .beervana-navbar a:focus-visible { outline:2px solid var(--beervana-amber); outline-offset:4px; }
+@media (max-width:991px) {
+  .beervana-navbar .navbar-brand img {
+  width: 155px;
+  height: 60px;
+}
+  .beervana-navbar .navbar-collapse { padding:12px 0; }
+  .beervana-navbar .nav-link { padding:10px 0; }
+  .beervana-nav-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); margin-top:12px; }
+}
+
+/* Tipografía original de los enlaces del menú */
+.beervana-navbar .navbar-nav .nav-link {
+  font-family: 'Bebas Neue', sans-serif;
+}
+/* Pedidos por pagar: el acceso al carrito siempre permanece disponible. */
+.beervana-nav-actions .bv-pending-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: 8px;
+  border-radius: 999px;
+  background: var(--beervana-amber);
+  color: #212529;
+  font-size: .78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.bv-nav-compacta { display: flex; align-items: flex-start; }
+.bv-cuenta .dropdown-menu {
+  --bs-dropdown-bg: #fffaf2;
+  --bs-dropdown-border-color: #d9c8b2;
+  --bs-dropdown-link-color: #342820;
+  --bs-dropdown-link-hover-color: #342820;
+  --bs-dropdown-link-hover-bg: #f3eadc;
+  --bs-dropdown-link-active-color: #342820;
+  --bs-dropdown-link-active-bg: #ead8bc;
+  min-width: 12rem;
+  margin-top: 8px;
+}
+.bv-cuenta .dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+@media (max-width: 991.98px) {
+  .bv-nav-compacta .bv-avisos { position: static; }
+  .bv-nav-compacta .bv-avisos-panel {
+    position: absolute;
+    inset: 100% 16px auto auto;
+  }
+}
+
+.bv-cart-count {
+  color: var(--beervana-amber);
+  font-weight: 700;
+}
+.beervana-nav-actions .btn-outline-light:hover .bv-cart-count,
+.beervana-nav-actions .btn-outline-light:active .bv-cart-count {
+  color: #8a5427;
+}

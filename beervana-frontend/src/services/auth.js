@@ -8,7 +8,6 @@ export const login = async (email, password) => {
       'Accept': 'application/json',
     }
   });
-  localStorage.setItem('token', response.data.token); // ya no lo usás acá si usás AuthContext
   return response.data;
 };
 
@@ -17,11 +16,13 @@ export const register = async (userData) => {
   return response.data;
 };
 
+// El credential es el ID token que devuelve Google. El backend lo valida y
+// responde con la misma forma que /login: { user, token }.
+export const loginConGoogle = async (credential) => {
+  const response = await api.post('/auth/google', { credential });
+  return response.data;
+};
+
 export const logout = async () => {
   await api.post('/logout'); // Laravel cierra sesión del lado backend
 };
-
-/* export const logout = async () => {
-  await api.post('/logout');
-  localStorage.removeItem('token');
-}; */

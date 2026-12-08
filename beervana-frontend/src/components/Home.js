@@ -1,227 +1,132 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Carousel } from 'react-bootstrap';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ChevronRight, MapPin, Package, Pause, Play, Plus, Truck, ShoppingBag } from 'react-feather';
+import { useCart } from '../CartContext';
+import useHomeSelection from '../hooks/useHomeSelection';
+import useMedia from '../hooks/useMedia';
+import OffersCarousel from './OffersCarousel';
+import ProductImage from './ProductImage';
+import { disponible, precio, precioVigente } from '../utils/catalogo';
+import Footer from './Footer';
+import img1 from '../assets/carousel/slide1-1440.webp';
+import img1Mobile from '../assets/carousel/slide1-768.webp';
+import img2 from '../assets/carousel/slide2-1280.webp';
+import img2Mobile from '../assets/carousel/slide2-768.webp';
+import img0 from '../assets/carousel/slide3-1440.webp';
+import img0Mobile from '../assets/carousel/slide3-768.webp';
+import reparto from '../assets/reparto.webp';
 import './Home.css';
-import Footer from '../components/Footer';
-import img1 from '../assets/carousel/slide1.jpg';
-import img2 from '../assets/carousel/slide2.jpg';
-import img0 from '../assets/carousel/slide3.jpg';
-import rubiaImg from '../assets/cervezas/rubia.png';
-import negraImg from '../assets/cervezas/negra.png';
-import ipaImg from '../assets/cervezas/ipa.png';
-import reparto from '../assets/reparto.png';
-import fondo1 from '../assets/fondo1.jpeg';
-import AOS from 'aos';
-import 'aos/dist/aos.css';
+import './HomeDesign.css';
 
-const productosDestacados = [
-  {
-    id: 1,
-    name: 'Cerveza Rubia',
-    description: 'Refrescante, ligera y fácil de tomar',
-    image: rubiaImg,
-    amargor: '🍺',
-    grado: '4.5%',
-    cuerpo: '🧊🧊',
-    amargorTexto: 'BAJO',
-    cuerpoTexto: 'LIVIANO',
-  },
-  {
-    id: 2,
-    name: 'Cerveza Negra',
-    description: 'Notas a café y chocolate, con mucho cuerpo',
-    image: negraImg,
-    amargor: '🍺🍺',
-    grado: '6.8%',
-    cuerpo: '🧊🧊🧊🧊🧊',
-    amargorTexto: 'MEDIO',
-    cuerpoTexto: 'ALTO',
-  },
-  {
-    id: 3,
-    name: 'Cerveza IPA',
-    description: 'Intensa, cítrica y con amargor potente',
-    image: ipaImg,
-    amargor: '🍺🍺🍺🍺',
-    grado: '6.6%',
-    cuerpo: '🧊🧊🧊',
-    amargorTexto: 'ALTO',
-    cuerpoTexto: 'MEDIO',
-  },
+export { OffersCarousel };
+
+const slides = [
+  { image: img0, mobile: img0Mobile, width: 1440, title: 'Bienvenido a Beervana', text: 'Descubrí sabores únicos para cada ocasión' },
+  { image: img1, mobile: img1Mobile, width: 1440, title: 'Cervezas artesanales', text: 'Elaboradas con pasión y tradición' },
+  { image: img2, mobile: img2Mobile, width: 1280, title: 'Sabores para compartir', text: 'Para reuniones, momentos únicos y celebraciones' },
 ];
+function BotonDestacado({ nombre, cantidad, agotado, agregar, reducedMotion }) {
+  const [estado, setEstado] = useState('listo');
+  const pausa = useRef(null);
+  const pulso = useRef(null);
 
-
-export default function Home() {
-  useEffect(() => {
-    AOS.init({
-      duration: 1000,
-      once: false,
-      mirror: true,
-    });
-
-    const handleScroll = () => {
-      AOS.refresh(); // mantiene el efecto al hacer scroll
-    };
-
-    window.addEventListener('scroll', handleScroll);
-    return () => {
-      window.removeEventListener('scroll', handleScroll);
-    };
+  useEffect(() => () => {
+    window.clearTimeout(pausa.current);
+    pulso.current?.cancel();
   }, []);
 
+  const sumar = event => {
+    if (!agregar()) return;
+
+    window.clearTimeout(pausa.current);
+    setEstado('contando');
+
+    if (!reducedMotion) {
+      pulso.current?.cancel();
+      pulso.current = event.currentTarget.animate?.(
+        [{ scale: '1' }, { scale: '1.19', offset: .38 }, { scale: '1' }],
+        { duration: 270, easing: 'ease-out' }
+      );
+    }
+
+    pausa.current = window.setTimeout(() => setEstado('saliendo'), 1400);
+  };
+
+  const mostrarCantidad = cantidad > 0 && estado !== 'listo';
+
+  return (
+    <button type="button" onClick={sumar} disabled={agotado}
+      data-tooltip={agotado ? `Sin más unidades de ${nombre}` : `Agregar ${nombre} al carrito`}
+      aria-label={`Agregar ${nombre} al carrito. Cantidad actual: ${cantidad}`}>
+      {mostrarCantidad ? (
+        <span
+          className={`bv-home-featured-count${estado === 'saliendo' ? ' bv-home-featured-count-out' : ''}`}
+          aria-hidden="true"
+          onAnimationEnd={() => setEstado(actual => actual === 'saliendo' ? 'listo' : actual)}
+        >{cantidad}</span>
+      ) : <Plus size={21} aria-hidden="true" />}
+    </button>
+  );
+}
+
+export default function Home() {
+  const { addToCart, cartItems } = useCart();
+  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [heroFocused, setHeroFocused] = useState(false);
+  const {data,offers,loading,error,retry} = useHomeSelection();
+  const cantidadEnCarrito = useCallback(product => cartItems.find(item => item.id === Number(product.id))?.cantidad ?? 0, [cartItems]);
+  const remaining = product => Math.max(0, disponible(product) - cantidadEnCarrito(product));
+  const add = product => addToCart({ ...product, stock: disponible(product) });
+  const manualSelection = data.destacados.some(p => p.destacado);
   return (
     <>
-      {/* Carrusel de bienvenida */}
-      <div id="beervanaCarousel" className="carousel slide" data-bs-ride="carousel" data-bs-interval="2000">
-        <div className="carousel-indicators">
-          <button type="button" data-bs-target="#beervanaCarousel" data-bs-slide-to="0" className="active" aria-current="true" aria-label="Slide 1"></button>
-          <button type="button" data-bs-target="#beervanaCarousel" data-bs-slide-to="1" aria-label="Slide 2"></button>
-          <button type="button" data-bs-target="#beervanaCarousel" data-bs-slide-to="2" aria-label="Slide 3"></button>
-        </div>
-
-        <div className="carousel-inner">
-          <div className="carousel-item active">
-            <img
-              src={img0}
-              className="d-block w-100"
-              alt="Slide 0"
-              style={{ height: '600px', objectFit: 'cover' }}
-            />
-            <div className="carousel-caption d-none d-md-block">
-              <h1 className="fw-bold">Bienvenido a Beervana</h1>
-              <p>Descubrí sabores únicos para cada ocasión</p>
-            </div>
-          </div>
-
-          <div className="carousel-item">
-            <img
-              src={img1}
-              className="d-block w-100"
-              alt="Slide 1"
-              style={{ height: '600px', objectFit: 'cover' }}
-            />
-            <div className="carousel-caption d-none d-md-block">
-              <h1 className="fw-bold">Cervezas Artesanales</h1>
-              <p>Elaboradas con pasión y tradición</p>
-            </div>
-          </div>
-
-          <div className="carousel-item">
-            <img
-              src={img2}
-              className="d-block w-100"
-              alt="Slide 2"
-              style={{ height: '600px', objectFit: 'cover' }}
-            />
-            <div className="carousel-caption d-none d-md-block">
-              <h1 className="fw-bold">Sabores para Compartir</h1>
-              <p>Para reuniones, momentos únicos y celebraciones</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-    <div className="fondo-beervana">
-      {/* Productos destacados */}
-      <section className="container my-5">
-        <h2 className="mb-4 text-center section-title">Productos Destacados</h2>
-        <div className="d-flex flex-wrap justify-content-center align-items-center gap-4">
-          <div className="texto-destacado text-center" style={{ maxWidth: '400px', color: '#fdeebacc' }}>
-            <h3 style={{ fontFamily: 'var(--font-main)', fontSize: '2rem' }}>
-              ¡Estas birras vuelan como asado en domingo! 
-            </h3>
-            <p style={{ fontSize: '1.4rem' }}>
-              Si no probás las más pedidas, ¿qué hacés con tu vida, hermano? 
-             ¡Salud, que la birra fresca nunca falte! (y si falta… nosotros te la reponemos, pero apurate! 😉) 
-            </p>
-            <a href="/productos" className="btn local-btn mt-3">
-              ¡Conseguilas acá!
-            </a>
-          </div>
-
-          {/* Columna derecha - Carrusel */}
-          <div style={{ flex: '1', minWidth: '300px' }}>
-            <div id="productosDestacadosCarousel" className="carousel slide" data-bs-ride="carousel" data-bs-interval="2000">
-              <div className="carousel-inner">
-                {productosDestacados.map((prod, index) => (
-                  <div key={prod.id} className={`carousel-item ${index === 0 ? 'active' : ''}`}>
-                    <div className="d-flex justify-content-center">
-                      <div className="card destacada-card text-white text-center">
-                        <img src={prod.image} className="producto-img mx-auto" alt={prod.name} />
-                        <div className="card-body">
-                          <p className="producto-descrip">{prod.description}</p>
-                            <div className="producto-info mt-3">
-                              <div>
-                                <span role="img" aria-label="amargor">{prod.amargor}</span>
-                                <p className="label">{prod.amargorTexto}<br /><small>Amargor</small></p>
-                              </div>
-                              <div>
-                                <p className="grado">{prod.grado}</p>
-                                <p className="label">Alcohol</p>
-                              </div>
-                              <div>
-                                <span role="img" aria-label="cuerpo">{prod.cuerpo}</span>
-                                <p className="label">{prod.cuerpoTexto}<br /><small>Cuerpo</small></p>
-                              </div>
-                            </div>
-                        </div>
-                      </div>
-                    </div>
+      <main className="bv-home-v2">
+        <section className="bv-home-hero" aria-label="Bienvenida" onFocusCapture={() => setHeroFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setHeroFocused(false); }}>
+          <Carousel interval={reducedMotion || heroPaused || heroFocused ? null : 4500} pause="hover" touch slide={!reducedMotion} prevLabel="Anterior" nextLabel="Siguiente">
+            {slides.map((slide, index) => <Carousel.Item key={slide.title}><img
+                src={slide.image}
+                srcSet={`${slide.mobile} 768w, ${slide.image} ${slide.width}w`}
+                sizes="100vw"
+                className="bv-home-hero-image"
+                alt=""
+                fetchPriority={index === 0 ? 'high' : 'low'}
+              /><Carousel.Caption><h1>{slide.title}</h1><p>{slide.text}</p><Link to="/productos" className="bv-home-button">Explorar cervezas <ArrowRight size={18} /></Link></Carousel.Caption></Carousel.Item>)}
+          </Carousel>
+          {!reducedMotion && <button type="button" className="bv-home-hero-pause" aria-label={heroPaused ? 'Reanudar presentación' : 'Pausar presentación'} aria-pressed={heroPaused} onClick={() => setHeroPaused(value => !value)}>{heroPaused ? <Play size={17} /> : <Pause size={17} />}</button>}
+        </section>
+        <div className="bv-home-content">
+          {loading && <p className="bv-home-feedback" role="status">Buscando tus próximas favoritas…</p>}
+          {error && <div className="bv-home-feedback" role="status"><p>No pudimos actualizar la selección de cervezas.</p><button type="button" className="bv-home-button" onClick={retry}>Reintentar</button></div>}
+          {data.destacados.length > 0 && <section className="bv-home-showcase" aria-labelledby="bv-featured-title">
+            <div className="bv-home-section-title"><h2 id="bv-featured-title">{manualSelection ? 'Selección Beervana' : 'Favoritas de la gente'}</h2><p>{manualSelection ? 'Elegidas por la casa para tu próxima juntada.' : 'Las más elegidas, listas para descubrir.'}</p><Link to="/productos" className="bv-home-outline">Ver catálogo <ChevronRight size={17} /></Link></div>
+            <div className="bv-home-featured-grid">{data.destacados.map(product => {
+              const cantidad = cantidadEnCarrito(product);
+              return (
+                <article className="bv-home-featured" key={product.id}>
+                  <Link to={`/productos/${product.id}`} className="bv-home-pedestal" aria-label={`Ver ${product.nombre}`}><ProductImage product={product} /></Link>
+                  <span className="bv-home-eyebrow">{product.estilo?.nombre || product.marca?.nombre}</span><Link to={`/productos/${product.id}`}><h3>{product.nombre}</h3></Link>
+                  <div className="bv-home-featured-buy">
+                    <strong>{precio(precioVigente(product))}</strong>
+                    <BotonDestacado nombre={product.nombre} cantidad={cantidad}
+                      agotado={!remaining(product)} agregar={() => add(product)} reducedMotion={reducedMotion} />
                   </div>
-                ))}
-              </div>
-
-              {/* Botones del carrusel */}
-              <button className="carousel-control-prev" type="button" data-bs-target="#productosDestacadosCarousel" data-bs-slide="prev">
-                <span className="carousel-control-prev-icon" aria-hidden="true"></span>
-                <span className="visually-hidden">Anterior</span>
-              </button>
-              <button className="carousel-control-next" type="button" data-bs-target="#productosDestacadosCarousel" data-bs-slide="next">
-                <span className="carousel-control-next-icon" aria-hidden="true"></span>
-                <span className="visually-hidden">Siguiente</span>
-              </button>
-
-              {/* Indicadores */}
-              <div className="carousel-indicators mt-3">
-                {productosDestacados.map((_, index) => (
-                  <button
-                    key={index}
-                    type="button"
-                    data-bs-target="#productosDestacadosCarousel"
-                    data-bs-slide-to={index}
-                    className={index === 0 ? 'active' : ''}
-                    aria-current={index === 0}
-                    aria-label={`Slide ${index + 1}`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+                </article>
+              );
+            })}</div>
+          </section>}
+          {!loading && !error && !data.destacados.length && <section className="bv-home-empty"><h2>Encontrá tu próxima favorita</h2><p>Explorá los estilos y marcas de nuestro catálogo.</p><Link to="/productos" className="bv-home-button">Ver cervezas <ArrowRight size={18} /></Link></section>}
+          {offers.length > 0 && <OffersCarousel products={offers} onAdd={add} remaining={remaining} reducedMotion={reducedMotion} />}
+          <section className="bv-home-delivery" aria-labelledby="bv-delivery-title">
+            <div className="bv-delivery-content"><h2 id="bv-delivery-title">De nuestra tienda a tu mesa</h2><p>Entregas rápidas y seguras.</p>
+              <div className="bv-delivery-benefits"><div><Truck aria-hidden="true" /><strong>Trelew</strong><span>24 a 48 horas</span></div><div><Package aria-hidden="true" /><strong>Todo el país</strong><span>1 a 5 días</span></div><div><ShoppingBag aria-hidden="true" /><strong>Retiro en el local</strong><span>Sin cargo</span></div></div>
+              <p className="bv-delivery-note">Plazos desde la confirmación de tu compra. Elegí cómo recibir tu pedido al finalizar.</p>
+              <a className="bv-home-outline" href="https://www.google.com/maps/place/Universidad+Nacional+de+la+Patagonia+San+Juan+Bosco+-+Sede+Trelew/data=!4m2!3m1!1s0x0:0xc1b876370c365970?sa=X&ved=1t:2428&ictx=111" target="_blank" rel="noopener noreferrer"><MapPin size={17} /> Visitá nuestro local <ChevronRight size={17} /></a>
+            </div><img className="bv-delivery-image" src={reparto} alt="Reparto de cervezas Beervana" width="621" height="325" loading="lazy" decoding="async" />
+          </section>
         </div>
-      </section>
-      {/* Entregas */}
-      <section className="entregas-container" data-aos="fade-right">
-        <div className="entregas-texto">
-          <h2 className="mb-4">🚚 Entregas rápidas y seguras</h2>
-          <p>Hacemos envíos en Trelew y todo el país.</p>
-          <p>Una vez confirmada tu compra, recibirás tu pedido dentro de <strong>24 a 48 horas si es en Trelew</strong>.</p>
-          <p>Si sos de otra ciudad o provincia, recibirás tu pedido dentro de <strong>1 a 5 días</strong>.</p>
-          <p>También podés <strong>retirar gratis</strong> en nuestro local.</p>
-          <a
-            href="https://www.google.com/maps/place/Universidad+Nacional+de+la+Patagonia+San+Juan+Bosco+-+Sede+Trelew/data=!4m2!3m1!1s0x0:0xc1b876370c365970?sa=X&ved=1t:2428&ictx=111"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-outline-warning ms-2 local-btn"
-            title="Estamos ahí por si necesitás stock urgente 👀"
-            data-aos="zoom-in"
-          >
-            Visita Nuestro local
-          </a>
-        </div>
-        <div className="entregas-imagen" data-aos="fade-left">
-          <img src={reparto} alt="Reparto de cervezas" />
-        </div>
-      </section>
-    </div>
-      {/* Footer */}
+      </main>
       <Footer />
     </>
   );

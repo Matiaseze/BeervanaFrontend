@@ -1,0 +1,61 @@
+.bv-offers { --offer-brown:#342820; --offer-amber:#f0ad32; color:var(--offer-brown); min-width:0; margin:48px 0; }
+.bv-offers *, .bv-offers *::before, .bv-offers *::after { box-sizing:border-box; }
+.bv-offers a { color:inherit; text-decoration:none; }
+.bv-offers .bv-home-section-title { text-align:center; margin-bottom:28px; }
+.bv-offers h2, .bv-offers h3 { font-family:'Bebas Neue',sans-serif; line-height:1.08; }
+.bv-offers h2 { font-size:clamp(2rem,3.7vw,3.3rem); margin:0 0 10px; }
+.bv-offers .bv-home-section-title p { font-size:1.08rem; margin:0 0 18px; }
+.bv-offers .bv-home-section-title::after { content:''; display:block; width:56px; height:4px; background:var(--offer-amber); border-radius:4px; margin:20px auto 0; }
+.bv-offers .bv-ticket-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; padding:4px 0; }
+.bv-offers .bv-offer-ticket { position:relative; min-width:0; display:grid; grid-template-columns:minmax(85px,.8fr) minmax(0,1.6fr); background:#ead8bc; border-radius:8px; padding:24px; gap:22px;
+ mask:radial-gradient(circle 12px at 0 50%,transparent 98%,black) left,radial-gradient(circle 12px at 100% 50%,transparent 98%,black) right; mask-size:51% 100%; mask-repeat:no-repeat; }
+.bv-offers .bv-ticket-photo { min-width:0; display:flex; align-items:center; justify-content:center; padding-right:18px; border-right:1px dashed #a58a68; }
+.bv-offers .bv-ticket-photo img { width:100%; height:190px; object-fit:contain; }
+.bv-offers .bv-ticket-info { min-width:0; }
+.bv-offers h3 { font-size:clamp(1.3rem,2.1vw,1.9rem); margin:5px 0 8px; overflow-wrap:anywhere; }
+.bv-offers .bv-home-eyebrow { display:block; font-size:.78rem; letter-spacing:.08em; text-transform:uppercase; }
+.bv-offers .bv-ticket-discount { display:inline-block; background:var(--offer-amber); padding:4px 10px; border-radius:20px; font-size:.85rem; font-weight:700; }
+.bv-offers .bv-ticket-prices { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; margin:12px 0; }
+.bv-offers .bv-ticket-prices del { color:#6b5949; font-size:.95rem; }
+.bv-offers .bv-ticket-prices strong { font-size:1.5rem; overflow-wrap:anywhere; }
+.bv-offers .bv-home-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; border-radius:7px; border:1px solid var(--offer-brown); min-height:44px; font-weight:600; line-height:1.3; text-align:center; background:var(--offer-brown); color:#f7f1e7; }
+.bv-offers .bv-home-button:hover:not(:disabled) { background:#61432e; }
+.bv-offers button { cursor:pointer; }
+.bv-offers button:disabled { opacity:.5; cursor:not-allowed; }
+.bv-offers :is(button,a):focus-visible { outline:3px solid #b96c08; outline-offset:3px; }
+.bv-offers .bv-offers-controls { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:12px; margin-top:18px; }
+.bv-offers .bv-offers-controls>button { width:44px; height:44px; border:1px solid #c9af8c; border-radius:50%; color:var(--offer-brown); background:transparent; display:grid; place-items:center; }
+.bv-offers .bv-offers-controls>button:hover { background:#ead8bc; }
+.bv-offers .bv-offers-dots { max-width:100%; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; }
+.bv-offers .bv-offers-dots button { width:28px; height:44px; padding:0; border:0; background:transparent; position:relative; }
+.bv-offers .bv-offers-dots button::after { content:''; position:absolute; width:9px; height:9px; border-radius:50%; background:#c9af8c; inset:0; margin:auto; }
+.bv-offers .bv-offers-dots button[aria-current]::after { background:var(--offer-brown); }
+.bv-offers .bv-home-price-note { font-size:.8rem; text-align:center; color:#75624f; margin:14px 0 0; }
+.bv-offers .bv-home-noimage { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:100%; min-height:120px; font-size:.75rem; text-align:center; }
+/* Variante del carrito: tickets compactos, sin alterar el resumen. */
+.bv-offers.bv-offers-compact { margin:4px 0 0; }
+.bv-offers.bv-offers-compact .bv-home-section-title { text-align:left; margin-bottom:16px; }
+.bv-offers.bv-offers-compact h2 { font-size:clamp(1.65rem,2.5vw,2.2rem); }
+.bv-offers.bv-offers-compact .bv-home-section-title p { font-size:.95rem; margin-bottom:0; }
+.bv-offers.bv-offers-compact .bv-home-section-title::after { display:none; }
+.bv-offers.bv-offers-compact .bv-ticket-grid { gap:12px; }
+.bv-offers.bv-offers-compact .bv-offer-ticket { grid-template-columns:minmax(44px,.65fr) minmax(0,1.6fr); padding:18px 14px; gap:12px; }
+.bv-offers.bv-offers-compact .bv-ticket-photo { padding-right:8px; }
+.bv-offers.bv-offers-compact .bv-ticket-photo img { height:130px; }
+.bv-offers.bv-offers-compact h3 { font-size:1.25rem; }
+.bv-offers.bv-offers-compact .bv-home-eyebrow { font-size:.65rem; letter-spacing:.02em; }
+.bv-offers.bv-offers-compact .bv-ticket-discount { font-size:.75rem; padding:3px 7px; }
+.bv-offers.bv-offers-compact .bv-ticket-prices { margin:8px 0; }
+.bv-offers.bv-offers-compact .bv-ticket-prices del { font-size:.8rem; }
+.bv-offers.bv-offers-compact .bv-ticket-prices strong { font-size:1.15rem; }
+.bv-offers.bv-offers-compact .bv-home-button { font-size:.85rem; padding:8px; width:100%; }
+.bv-offers.bv-offers-compact .bv-home-price-note { font-size:.75rem; }
+@media(max-width:767px) {
+ .bv-offers .bv-ticket-grid { grid-template-columns:minmax(0,1fr); gap:0; }
+ .bv-offers { margin:32px 0; }
+ .bv-offers .bv-ticket-photo img { height:170px; }
+ .bv-offers.bv-offers-compact .bv-offer-ticket { grid-template-columns:minmax(70px,.7fr) minmax(0,1.5fr); gap:18px; padding:20px; }
+ .bv-offers.bv-offers-compact h3 { font-size:1.5rem; }
+ .bv-offers.bv-offers-compact .bv-ticket-photo img { height:150px; }
+}
+@media(prefers-reduced-motion:reduce) { .bv-offers * { transition:none!important; animation:none!important; } }

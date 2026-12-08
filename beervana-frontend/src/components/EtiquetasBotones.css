@@ -1,0 +1,15 @@
+.bv-etiqueta-boton {
+  position: fixed;
+  z-index: 1200;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--beervana-amber, #f0ad32);
+  color: #342820;
+  box-shadow: 0 2px 8px #34282030;
+  font-size: .8rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

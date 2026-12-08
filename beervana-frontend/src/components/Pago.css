@@ -1,0 +1,27 @@
+.bv-reserva {
+  display: grid;
+  place-items: center;
+  min-height: 55vh;
+  padding: 24px;
+  background: #f7f1e7;
+  color: #342820;
+}
+
+.bv-reserva-card {
+  width: min(100%, 420px);
+  padding: 32px 24px;
+  text-align: center;
+  background: #fffaf2;
+  border: 1px solid #d9c8b2;
+  border-radius: 12px;
+}
+
+.bv-reserva-spinner {
+  margin-bottom: 16px;
+  color: #8a5427;
+}
+
+.bv-reserva-card h1 {
+  margin: 0;
+  font-size: 1.35rem;
+}
