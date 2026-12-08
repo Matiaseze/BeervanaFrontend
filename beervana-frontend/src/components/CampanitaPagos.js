@@ -78,9 +78,13 @@ export default function CampanitaPagos({ alAbrirFactura }) {
         <h2>Notificaciones</h2>
         {error && <p role="status">{error}</p>}
         {!datos && !error && <p role="status">Cargando avisos…</p>}
-        {datos?.avisos.length === 0 && <p>No tenés notificaciones.</p>}
+        {/* `datos?.avisos` y no `datos?.avisos.length`: si la respuesta
+            llega sin la lista, el optional chaining corta en `datos` y el
+            `.length` siguiente rompía el render de toda la pantalla, no
+            solo el de la campanita. */}
+        {datos?.avisos?.length === 0 && <p>No tenés notificaciones.</p>}
         <ul>
-          {datos?.avisos.map(aviso => (
+          {datos?.avisos?.map(aviso => (
             <li key={aviso.id} className={aviso.leido_en ? 'bv-aviso-card bv-aviso-card-leido' : 'bv-aviso-card'}>
               <strong>Pago confirmado</strong>
               <p>Pedido {aviso.codigo}</p>

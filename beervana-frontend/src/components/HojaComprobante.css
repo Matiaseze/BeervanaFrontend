@@ -1,0 +1,591 @@
+/* Template de los documentos imprimibles: la factura y el comprobante de
+   pedido comparten este papel.
+
+   El mismo markup se presenta de tres formas:
+
+   1. Pantalla ancha: una hoja A4 centrada, igual a lo que sale impreso. Las
+      medidas van en mm para que la vista previa sea fiel al papel.
+   2. Pantalla angosta: la hoja se adapta al celular. La tabla de renglones no
+      entra en 360 px, así que pasa a fichas apiladas.
+   3. Impresión / PDF: siempre A4.
+
+   Las reglas de (2) van dentro de `@media screen` a propósito: si no, el
+   navegador del celular se llevaría el layout de fichas al PDF. Al imprimir
+   solo quedan las reglas base y las de `@media print`, de modo que el PDF que
+   se exporta desde el teléfono sale igual al que se exporta desde una
+   computadora. */
+
+.factura-fondo {
+  background: #F7F1E7;
+  min-height: 100vh;
+  padding: clamp(14px, 3vw, 32px) clamp(8px, 3vw, 16px);
+}
+
+.factura-hoja {
+  background: #fff;
+  width: 210mm;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 15mm;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  color: #1b1a19;
+  font-size: 10pt;
+  line-height: 1.45;
+}
+
+/* Cifras de ancho fijo: las columnas de importes quedan alineadas entre sí
+   aunque los números cambien de un renglón a otro. */
+.factura-items .num,
+.factura-totales td:last-child,
+.comprobante-codigo strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Encabezado ─────────────────────────────────────────────────────────── */
+
+.factura-encabezado {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8mm;
+  border-bottom: 2px solid #7b4b32;
+  padding-bottom: 6mm;
+  margin-bottom: 6mm;
+}
+
+/* El emisor absorbe el ancho sobrante y el comprobante ocupa el suyo. Antes
+   el comprobante tenía un min-width fijo de 55 mm: en un celular se quedaba
+   con casi toda la fila y empujaba al emisor fuera de la hoja. */
+.factura-emisor {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.factura-comprobante {
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.factura-emisor h1 {
+  font-size: 20pt;
+  color: #7b4b32;
+  margin: 0 0 2mm;
+  letter-spacing: 1px;
+}
+
+.factura-emisor p,
+.factura-referencias p,
+.factura-receptor p {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.factura-comprobante .tipo {
+  display: inline-block;
+  border: 2px solid #7b4b32;
+  color: #7b4b32;
+  font-size: 22pt;
+  font-weight: bold;
+  line-height: 1;
+  padding: 2mm 5mm;
+  margin-bottom: 3mm;
+}
+
+/* ── Cliente y entrega ──────────────────────────────────────────────────── */
+
+.factura-bloques {
+  display: flex;
+  gap: 6mm;
+  margin-bottom: 6mm;
+}
+
+.factura-bloque {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d8cfc6;
+  border-radius: 1.5mm;
+  background: #faf6f1;
+  padding: 4mm;
+}
+
+.factura-bloque h2 {
+  font-size: 9pt;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #7b4b32;
+  margin: 0 0 2mm;
+}
+
+.factura-bloque p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* ── Renglones ──────────────────────────────────────────────────────────── */
+
+.factura-items {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 6mm;
+}
+
+.factura-items thead th {
+  background: #7b4b32;
+  color: #fff;
+  text-align: left;
+  padding: 2.5mm 3mm;
+  font-size: 9pt;
+  font-weight: 600;
+}
+
+.factura-items tbody td {
+  border-bottom: 1px solid #e8e0d8;
+  padding: 2.5mm 3mm;
+  vertical-align: top;
+}
+
+/* Rayado tenue: con muchos renglones ayuda a seguir la fila hasta el importe. */
+.factura-items tbody tr:nth-child(even) td {
+  background: #faf6f1;
+}
+
+.factura-items .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* La etiqueta de cada dato solo se usa en la vista de fichas. */
+.factura-items td::before {
+  display: none;
+}
+
+/* ── Totales ────────────────────────────────────────────────────────────── */
+
+.factura-totales {
+  margin-left: auto;
+  width: 78mm;
+  max-width: 100%;
+  border-collapse: collapse;
+  background: #faf6f1;
+  border: 1px solid #d8cfc6;
+  border-radius: 1.5mm;
+}
+
+.factura-totales tr td {
+  padding: 1.8mm 3mm;
+}
+
+.factura-totales tr td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.factura-totales .total {
+  border-top: 2px solid #7b4b32;
+  font-size: 13pt;
+  font-weight: bold;
+  color: #7b4b32;
+}
+
+.factura-totales .total td {
+  padding-top: 2.5mm;
+  padding-bottom: 2.5mm;
+}
+
+/* ── Pie ────────────────────────────────────────────────────────────────── */
+
+.factura-pie {
+  margin-top: 8mm;
+  padding-top: 4mm;
+  border-top: 1px solid #d8cfc6;
+  font-size: 8pt;
+  color: #6b6560;
+  text-align: center;
+}
+
+.factura-pie p {
+  margin: 0 0 1mm;
+}
+
+/* ── Código de mostrador del comprobante ────────────────────────────────────
+   Es lo que el cajero busca para saber qué está cobrando, así que se imprime
+   grande y monoespaciado: se lee de un vistazo y se tipea sin errores. */
+
+.comprobante-codigo {
+  border: 2px dashed #7b4b32;
+  border-radius: 2mm;
+  background: #faf6f1;
+  padding: 5mm 4mm;
+  margin-bottom: 6mm;
+  text-align: center;
+}
+
+.comprobante-codigo span {
+  display: block;
+  font-size: 8pt;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #7b4b32;
+  margin-bottom: 2mm;
+}
+
+.comprobante-codigo strong {
+  display: block;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 24pt;
+  /* En em y no en px para que acompañe al tamaño de letra del celular. */
+  letter-spacing: 0.18em;
+  color: #1b1a19;
+}
+
+/* Barras dibujadas con CSS a partir del código. No es un simbolismo estándar,
+   así que no lo lee un lector láser: es la referencia visual, y el código
+   impreso debajo es el que se tipea en el mostrador. */
+.comprobante-codigo .barras {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2px;
+  height: 14mm;
+  margin-bottom: 3mm;
+}
+
+.comprobante-codigo .barras i {
+  display: block;
+  background: #1b1a19;
+}
+
+/* ── Pantalla angosta ───────────────────────────────────────────────────────
+   Solo `screen`: ver la nota del encabezado del archivo. */
+
+@media screen and (max-width: 640px) {
+  .factura-hoja {
+    width: 100%;
+    padding: 16px 14px;
+    border-radius: 10px;
+    /* En pt la hoja quedaba chica justo donde menos lugar hay. */
+    font-size: 14px;
+  }
+
+  /* Los dos botones, uno por renglón y a lo ancho: con el pulgar no se falla. */
+  .factura-acciones .btn {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  .factura-encabezado {
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+  }
+
+  .factura-emisor h1 {
+    font-size: 28px;
+  }
+
+  /* De columna a tarjeta: el tipo de comprobante al costado y los datos al
+     lado, en vez de un bloque alineado a la derecha que no entra. */
+  .factura-comprobante {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    border: 1px solid #d8cfc6;
+    border-radius: 8px;
+    background: #faf6f1;
+    padding: 10px 12px;
+  }
+
+  .factura-comprobante .tipo {
+    flex: 0 0 auto;
+    font-size: 22px;
+    padding: 6px 12px;
+    margin: 0;
+  }
+
+  .factura-referencias {
+    min-width: 0;
+  }
+
+  .factura-bloques {
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .factura-bloque {
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+
+  .factura-bloque h2 {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  /* La tabla pasa a fichas: cuatro columnas no entran en 360 px sin que el
+     usuario tenga que arrastrar la hoja de costado. */
+  .factura-items thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .factura-items,
+  .factura-items tbody,
+  .factura-items tr,
+  .factura-items td {
+    display: block;
+  }
+
+  .factura-items tr {
+    border: 1px solid #d8cfc6;
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .factura-items tbody td,
+  .factura-items tbody tr:nth-child(even) td {
+    border: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .factura-items td:first-child {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .factura-items td.num {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 0;
+  }
+
+  .factura-items td.num::before {
+    content: attr(data-etiqueta);
+    display: block;
+    font-weight: 400;
+    color: #6b6560;
+  }
+
+  .factura-totales {
+    width: 100%;
+    border-radius: 8px;
+  }
+
+  .factura-totales tr td {
+    padding: 7px 12px;
+  }
+
+  .factura-totales .total {
+    font-size: 18px;
+  }
+
+  .comprobante-codigo {
+    border-radius: 8px;
+    padding: 14px 10px;
+    margin-bottom: 14px;
+  }
+
+  .comprobante-codigo .barras {
+    height: 44px;
+  }
+
+  .comprobante-codigo strong {
+    font-size: clamp(22px, 8vw, 32px);
+    letter-spacing: 0.14em;
+  }
+
+  .factura-pie {
+    margin-top: 16px;
+    padding-top: 12px;
+    font-size: 11px;
+  }
+}
+
+/* ── Impresión / exportar a PDF ─────────────────────────────────────────────
+   El botón "Exportar PDF" abre el diálogo del navegador, donde "Guardar como
+   PDF" produce un PDF vectorial. Acá se saca todo lo que no es el documento y
+   se reafirma lo que el navegador descarta por su cuenta. */
+
+@media print {
+  /* El margen va en @page y no como padding de la hoja: así se repite en
+     todas las páginas si el documento tiene muchos renglones. Un padding solo
+     daría aire arriba de la primera y abajo de la última. */
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  /* Los navegadores no imprimen fondos ni rellenos salvo que se les fuerce.
+     Sin esto se pierden el encabezado marrón y la fila de títulos de la tabla. */
+  html,
+  body {
+    background: #fff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* `footer` a secas se llevaba puesto el pie del propio documento, que
+     también es un <footer>: el PDF salía sin la leyenda de "no válido como
+     factura fiscal" ni el aviso de que el comprobante no acredita el pago.
+
+     Especificidad 0-2-0 a propósito en las acciones.
+     `.factura-acciones` sola (0-1-0, con !important) empataba con la utilidad
+     `.d-flex { display: flex !important }` de Bootstrap, y con igual
+     especificidad e igual importancia decide el orden en el archivo. Como en
+     index.js el import de App va antes que el de Bootstrap, el CSS de los
+     componentes se emite primero y Bootstrap ganaba: los botones seguían
+     saliendo impresos. Con el descendiente ya no depende del orden. */
+  nav,
+  footer:not(.factura-pie),
+  .Toastify,
+  .factura-fondo .factura-acciones {
+    display: none !important;
+  }
+
+  .factura-fondo {
+    background: #fff !important;
+    padding: 0 !important;
+    /* 0 y no auto: `min-height: auto` fuera de flex/grid no está soportado
+       de forma consistente (Firefox lo ignora). */
+    min-height: 0 !important;
+  }
+
+  .factura-fondo .factura-hoja {
+    box-shadow: none !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10pt !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* El layout de papel, reafirmado. Las reglas de pantalla angosta ya viven
+     dentro de `@media screen`, pero algunos navegadores de celular arman la
+     impresión con el ancho de la ventana en vez del de la hoja; sin esto, el
+     PDF exportado desde el teléfono saldría con las fichas apiladas. */
+  .factura-fondo .factura-encabezado,
+  .factura-fondo .factura-bloques {
+    flex-direction: row !important;
+  }
+
+  .factura-fondo .factura-comprobante {
+    display: block !important;
+    text-align: right !important;
+    border: 0 !important;
+    background: none !important;
+    padding: 0 !important;
+  }
+
+  .factura-fondo .factura-items {
+    display: table !important;
+  }
+
+  .factura-fondo .factura-items thead {
+    display: table-header-group !important;
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    clip-path: none !important;
+  }
+
+  .factura-fondo .factura-items tbody {
+    display: table-row-group !important;
+  }
+
+  .factura-fondo .factura-items tr {
+    display: table-row !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .factura-fondo .factura-items td {
+    display: table-cell !important;
+    padding: 2.5mm 3mm !important;
+  }
+
+  .factura-fondo .factura-items td::before {
+    display: none !important;
+  }
+
+  .factura-fondo .factura-totales {
+    width: 78mm !important;
+  }
+
+  /* Bordes y rellenos reafirmados: Bootstrap borra box-shadow de todo en su
+     propio @media print, y el descarte de fondos del navegador se lleva
+     puestos los rellenos de color. */
+  .factura-fondo .factura-encabezado {
+    border-bottom: 2px solid #7b4b32 !important;
+  }
+
+  .factura-fondo .factura-bloque,
+  .factura-fondo .factura-totales {
+    border: 1px solid #d8cfc6 !important;
+    background: #faf6f1 !important;
+  }
+
+  .factura-fondo .factura-comprobante .tipo {
+    border: 2px solid #7b4b32 !important;
+    color: #7b4b32 !important;
+  }
+
+  .factura-fondo .factura-items thead th {
+    background: #7b4b32 !important;
+    color: #fff !important;
+  }
+
+  .factura-fondo .factura-items tbody td {
+    border-bottom: 1px solid #e8e0d8 !important;
+  }
+
+  .factura-fondo .factura-items tbody tr:nth-child(even) td {
+    background: #faf6f1 !important;
+  }
+
+  .factura-fondo .factura-totales .total {
+    border-top: 2px solid #7b4b32 !important;
+    color: #7b4b32 !important;
+  }
+
+  .factura-fondo .factura-pie {
+    border-top: 1px solid #d8cfc6 !important;
+    font-size: 8pt !important;
+  }
+
+  .factura-fondo .comprobante-codigo {
+    border: 2px dashed #7b4b32 !important;
+    background: #faf6f1 !important;
+  }
+
+  .factura-fondo .comprobante-codigo .barras {
+    height: 14mm !important;
+  }
+
+  .factura-fondo .comprobante-codigo .barras i {
+    background: #1b1a19 !important;
+  }
+
+  .factura-fondo .comprobante-codigo strong {
+    font-size: 24pt !important;
+  }
+
+  /* Que no se corte un renglón ni el bloque del código entre dos hojas */
+  .factura-fondo .factura-items tr,
+  .factura-fondo .factura-totales,
+  .factura-fondo .comprobante-codigo {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+}

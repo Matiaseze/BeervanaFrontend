@@ -2,19 +2,27 @@ import CargaPedido from './CargaPedido';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
-import { Printer, ArrowLeft } from 'react-feather';
 import { obtenerPedido } from '../services/pedidos';
 import Footer from '../components/Footer';
-import './FacturaPreview.css';
+import HojaComprobante, { HojaNoEncontrada } from './HojaComprobante';
 
 /** Comprobante que el cliente imprime o descarga para pagar en el local. */
 
-const EMISOR = {
-  nombre: 'Beervana',
-  descripcion: 'Cervezas artesanales',
-  domicilio: 'Trelew, Chubut, Argentina',
-  email: 'contacto@beervana.com',
-};
+/**
+ * Las barras del código, tres por carácter: una fina o gruesa según cada bit
+ * del carácter. No es un simbolismo estándar y no lo lee un lector láser, pero
+ * con una sola barra por letra el bloque quedaba del ancho de una uña y no se
+ * leía como un código de barras.
+ */
+function barrasDe(codigo) {
+  return codigo.replace(/-/g, '').split('').flatMap((caracter, indice) => {
+    const valor = caracter.charCodeAt(0);
+    return [0, 1, 2].map(bit => ({
+      clave: `${indice}-${bit}`,
+      ancho: (valor >> bit) & 1 ? 5 : 2,
+    }));
+  });
+}
 
 function ComprobantePedido() {
   const { codigo } = useParams();
@@ -94,147 +102,53 @@ function ComprobantePedido() {
   if (error || !pedido) {
     return (
       <>
-        <div className="factura-fondo">
-          <div className="container py-5 text-center">
-            <p style={{ color: '#7b4b32' }}>{error ?? 'No encontramos ese pedido.'}</p>
-            <button
-              className="btn"
-              style={{ border: '2px solid #7b4b32', color: '#7b4b32' }}
-              onClick={() => navigate('/compras')}
-            >
-              Ir a mis compras
-            </button>
-          </div>
-        </div>
+        <HojaNoEncontrada mensaje={error ?? 'No encontramos ese pedido.'} />
         <Footer />
       </>
     );
   }
 
-  const items = pedido.items ?? [];
-  const mercaderia = items.reduce((suma, item) => suma + parseFloat(item.subtotal), 0);
-  const envio = parseFloat(pedido.envio ?? 0);
   const esRetiro = pedido.metodo_entrega === 'retiro';
+  const entrega = esRetiro ? 'Retiro en el local' : 'Envío a domicilio';
   const venceEl = pedido.expira_en ? new Date(pedido.expira_en) : null;
 
   return (
     <>
-      <div className="factura-fondo">
-        <div className="container">
-          <div className="factura-acciones d-print-none d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <button
-              className="btn d-flex align-items-center gap-2"
-              style={{ border: '2px solid #7b4b32', color: '#7b4b32' }}
-              onClick={() => navigate('/compras')}
-            >
-              <ArrowLeft size={16} /> Volver a mis compras
-            </button>
-
-            <button
-              className="btn d-flex align-items-center gap-2"
-              style={{ backgroundColor: '#7b4b32', color: 'white' }}
-              onClick={() => window.print()}
-            >
-              <Printer size={16} /> Descargar / imprimir
-            </button>
+      <HojaComprobante
+        tipo="P"
+        titulo="COMPROBANTE DE PEDIDO"
+        referencias={[`Pedido ${pedido.codigo}`]}
+        cliente={pedido.user}
+        entrega={[entrega, venceEl && `Reservado hasta el ${venceEl.toLocaleString('es-AR')}`].filter(Boolean)}
+        items={pedido.items ?? []}
+        envioEtiqueta={entrega}
+        envio={pedido.envio ?? 0}
+        totalEtiqueta="A PAGAR"
+        total={pedido.precio_total}
+        textoImprimir="Descargar / imprimir"
+        pie={
+          <>
+            <p>
+              <strong>Este comprobante no es una factura y no acredita el pago.</strong>{' '}
+              Presentalo en el local para abonar; ahí se emite la factura.
+            </p>
+            {venceEl && <p>La reserva de los productos vence el {venceEl.toLocaleString('es-AR')}.</p>}
+          </>
+        }
+      >
+        {/* Al pie: es lo que el cajero busca para saber qué está cobrando.
+            Las barras se dibujan con CSS a partir del propio código, sin
+            sumar una librería, y el código impreso debajo es el que se tipea. */}
+        <section className="comprobante-codigo">
+          <span>Código para el mostrador</span>
+          <div className="barras" aria-hidden="true">
+            {barrasDe(pedido.codigo).map(barra => (
+              <i key={barra.clave} style={{ width: `${barra.ancho}px` }} />
+            ))}
           </div>
-
-          <article className="factura-hoja">
-            <header className="factura-encabezado">
-              <div className="factura-emisor">
-                <h1>{EMISOR.nombre}</h1>
-                <p>{EMISOR.descripcion}</p>
-                <p>{EMISOR.domicilio}</p>
-                <p>{EMISOR.email}</p>
-              </div>
-
-              <div className="factura-comprobante">
-                <div className="tipo">P</div>
-                <p><strong>COMPROBANTE DE PEDIDO</strong></p>
-                <p>Pedido {pedido.codigo}</p>
-              </div>
-            </header>
-
-
-            <section className="factura-bloques">
-              <div className="factura-bloque">
-                <h2>Cliente</h2>
-                <p>{pedido.user?.name ?? '—'}</p>
-                <p>{pedido.user?.email ?? ''}</p>
-              </div>
-
-              <div className="factura-bloque">
-                <h2>Entrega</h2>
-                <p>{esRetiro ? 'Retiro en el local' : 'Envío a domicilio'}</p>
-                {venceEl && <p>Reservado hasta el {venceEl.toLocaleString('es-AR')}</p>}
-              </div>
-            </section>
-
-            <table className="factura-items">
-              <thead>
-                <tr>
-                  <th>Descripción</th>
-                  <th className="num">Cant.</th>
-                  <th className="num">P. unitario</th>
-                  <th className="num">Subtotal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>{item.cerveza.nombre}</td>
-                    <td className="num">{item.cantidad}</td>
-                    <td className="num">${parseFloat(item.precio_unitario).toFixed(2)}</td>
-                    <td className="num">${parseFloat(item.subtotal).toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <table className="factura-totales">
-              <tbody>
-                <tr>
-                  <td>Mercadería</td>
-                  <td>${mercaderia.toFixed(2)}</td>
-                </tr>
-                <tr>
-                  <td>{esRetiro ? 'Retiro en el local' : 'Envío a domicilio'}</td>
-                  <td>${envio.toFixed(2)}</td>
-                </tr>
-                <tr className="total">
-                  <td>A PAGAR</td>
-                  <td>${parseFloat(pedido.precio_total).toFixed(2)}</td>
-                </tr>
-              </tbody>
-            </table>
-
-            {/* Al pie: es lo que el cajero busca para saber qué está cobrando.
-                Las barras se dibujan con CSS a partir del propio código, sin
-                sumar una librería. No es un simbolismo estándar (no lo lee un
-                lector láser), pero da la referencia visual y el código impreso
-                debajo es el que se tipea. */}
-            <section className="comprobante-codigo">
-              <span>Código para el mostrador</span>
-              <div className="barras" aria-hidden="true">
-                {pedido.codigo.replace('-', '').split('').map((caracter, i) => (
-                  <i key={i} style={{ width: `${1 + (caracter.charCodeAt(0) % 3)}px` }} />
-                ))}
-              </div>
-              <strong>{pedido.codigo}</strong>
-            </section>
-
-            <footer className="factura-pie">
-              <p>
-                <strong>Este comprobante no es una factura y no acredita el pago.</strong>{' '}
-                Presentalo en el local para abonar; ahí se emite la factura.
-              </p>
-              {venceEl && (
-                <p>La reserva de los productos vence el {venceEl.toLocaleString('es-AR')}.</p>
-              )}
-            </footer>
-          </article>
-        </div>
-      </div>
+          <strong>{pedido.codigo}</strong>
+        </section>
+      </HojaComprobante>
       <Footer />
     </>
   );
