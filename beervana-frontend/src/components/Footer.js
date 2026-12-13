@@ -11,9 +11,9 @@ function Footer() {
       <img src={logo} alt="Beervana Logo" width="206" height="80" loading="lazy" decoding="async" className="footer-logo" />
       
       <div className="social-icons">
-        {redes.map(({ nombre, url, path }) => (
+        {redes.map(({ nombre, url, viewBox, path }) => (
           <a key={nombre} href={url} target="_blank" rel="noopener noreferrer" aria-label={nombre}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox={viewBox || "0 0 24 24"} aria-hidden="true">
               <path d={path} />
             </svg>
           </a>

@@ -21,7 +21,7 @@
 .bv-home-hero h1 { font-size:clamp(2.4rem,5vw,4.6rem); max-width:580px; }
 .bv-home-hero p { font-size:clamp(1rem,1.7vw,1.3rem); max-width:420px; }
 .bv-home-hero-pause { position:absolute; bottom:16px; right:22px; display:grid; place-items:center; width:44px; height:44px; color:white; background:#0008; border:1px solid #ffffff66; border-radius:50%; z-index:2; }
-.bv-home-hero .carousel-indicators [data-bs-target] { width:10px; height:10px; border-radius:50%; background-color:var(--home-amber); border:0; margin:8px 5px; }
+.bv-home-hero .carousel-indicators [data-bs-target] { width:24px; height:24px; border:0; margin:1px; background:radial-gradient(circle, var(--home-amber) 0 5px, transparent 5.5px); }
 .bv-home-content { width:min(1200px,calc(100% - 40px)); margin:0 auto; padding:42px 0; }
 .bv-home-section-title { text-align:center; margin-bottom:28px; }
 .bv-home-section-title p { margin:0 0 18px; font-size:1.08rem; }
@@ -121,3 +121,5 @@
  .bv-home-hero .carousel-caption { left:12%; right:12%; bottom:16%; }
 }
 @media(prefers-reduced-motion:reduce) { .bv-home-v2 * { transition:none!important; animation:none!important; } }
+
+.bv-home-loading { min-height:clamp(330px, 48vw, 590px); }

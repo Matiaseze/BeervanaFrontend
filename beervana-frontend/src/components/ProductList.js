@@ -1,3 +1,4 @@
+import PushRecientes from './PushRecientes';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Search, Sliders, ShoppingCart, X } from 'react-feather';
@@ -69,7 +70,7 @@ export default function ProductList() {
   };
   const clearFilters = () => {
     const next = new URLSearchParams(params);
-    ['marca', 'estilo', 'min', 'max', 'envase', 'alcohol', 'pagina'].forEach(key => next.delete(key));
+    ['marca', 'estilo', 'min', 'max', 'envase', 'alcohol', 'promocion', 'pagina'].forEach(key => next.delete(key));
     setResetVersion(version => version + 1);
     setParams(next);
   };
@@ -89,10 +90,11 @@ export default function ProductList() {
     next.delete('pagina');
     setParams(next);
   };
-  const chipLabel = (key, value) => key === 'marca' ? brands.find(b => String(b.id) === value)?.nombre || 'Marca' : key === 'estilo' ? styles.find(s => String(s.id) === value)?.nombre || 'Estilo' : `${labels[key] || key}: ${value}${key === 'alcohol' ? '%' : ''}`;
+  const chipLabel = (key, value) => key === 'promocion' ? 'Promoción' : key === 'marca' ? brands.find(b => String(b.id) === value)?.nombre || 'Marca' : key === 'estilo' ? styles.find(s => String(s.id) === value)?.nombre || 'Estilo' : `${labels[key] || key}: ${value}${key === 'alcohol' ? '%' : ''}`;
   const count = chips.filter(([key]) => key !== 'q').length;
   return <><main className="bv-catalog">
   <header className="bv-catalog-hero"><div className="bv-catalog-container"><span className="bv-eyebrow">Nuestra selección</span><h1>Buenas birras, sin vueltas.</h1><p>Buscá por estilo, descubrí una marca y elegí tu próxima favorita.</p></div></header>
+  <div className="bv-catalog-container"><PushRecientes /></div>
   <div className="bv-catalog-container bv-catalog-layout">
    <section className="bv-toolbar" aria-label="Buscar y ordenar cervezas">
     <div className="bv-search-row">

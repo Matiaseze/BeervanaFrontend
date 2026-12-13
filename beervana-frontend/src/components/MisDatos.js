@@ -16,8 +16,15 @@ export default function MisDatos() {
       .then(({ data }) => {
         if (!solicitud.signal.aborted) setResultado({ sesion: user, intento, datos: data });
       })
-      .catch(() => {
-        if (!solicitud.signal.aborted) setResultado({ sesion: user, intento, error: true });
+      .catch(error => {
+        if (solicitud.signal.aborted) return;
+        const estado = error.response?.status;
+        const mensaje = estado === 403 ? 'Esta cuenta no tiene permiso para consultar el perfil (403).'
+          : estado === 401 ? 'La sesión necesita renovarse (401).'
+          : estado ? `No pudimos cargar tus datos (HTTP ${estado}).`
+          : error.code === 'ECONNABORTED' ? 'El servidor tardó demasiado en responder.'
+          : 'No pudimos conectar con Beervana. Revisá tu conexión y volvé a intentar.';
+        setResultado({ sesion: user, intento, error: mensaje });
       });
 
     return () => solicitud.abort();
@@ -31,7 +38,7 @@ export default function MisDatos() {
           {!actual && <p role="status">Cargando tus datos…</p>}
           {actual?.error && (
             <>
-              <p role="alert">No pudimos cargar tus datos.</p>
+              <p role="alert">{actual.error}</p>
               <button type="button" className="btn btn-outline-dark" onClick={() => setIntento(n => n + 1)}>
                 Reintentar
               </button>

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Carousel } from 'react-bootstrap';
+import Carousel from 'react-bootstrap/Carousel';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight, MapPin, Package, Pause, Play, Plus, Truck, ShoppingBag } from 'react-feather';
 import { useCart } from '../CartContext';
@@ -13,14 +13,16 @@ import img1 from '../assets/carousel/slide1-1440.webp';
 import img1Mobile from '../assets/carousel/slide1-768.webp';
 import img2 from '../assets/carousel/slide2-1280.webp';
 import img2Mobile from '../assets/carousel/slide2-768.webp';
-import img0 from '../assets/carousel/slide3-1440.webp';
-import img0Mobile from '../assets/carousel/slide3-768.webp';
+
+
 import reparto from '../assets/reparto.webp';
 import './Home.css';
 import './HomeDesign.css';
 
 export { OffersCarousel };
 
+const img0 = process.env.PUBLIC_URL + '/slide3-1440.webp';
+const img0Mobile = process.env.PUBLIC_URL + '/slide3-768.webp';
 const slides = [
   { image: img0, mobile: img0Mobile, width: 1440, title: 'Bienvenido a Beervana', text: 'Descubrí sabores únicos para cada ocasión' },
   { image: img1, mobile: img1Mobile, width: 1440, title: 'Cervezas artesanales', text: 'Elaboradas con pasión y tradición' },
@@ -92,12 +94,13 @@ export default function Home() {
                 className="bv-home-hero-image"
                 alt=""
                 fetchPriority={index === 0 ? 'high' : 'low'}
+                loading={index === 0 ? 'eager' : 'lazy'}
               /><Carousel.Caption><h1>{slide.title}</h1><p>{slide.text}</p><Link to="/productos" className="bv-home-button">Explorar cervezas <ArrowRight size={18} /></Link></Carousel.Caption></Carousel.Item>)}
           </Carousel>
           {!reducedMotion && <button type="button" className="bv-home-hero-pause" aria-label={heroPaused ? 'Reanudar presentación' : 'Pausar presentación'} aria-pressed={heroPaused} onClick={() => setHeroPaused(value => !value)}>{heroPaused ? <Play size={17} /> : <Pause size={17} />}</button>}
         </section>
         <div className="bv-home-content">
-          {loading && <p className="bv-home-feedback" role="status">Buscando tus próximas favoritas…</p>}
+          {loading && <p className="bv-home-feedback bv-home-loading" role="status">Buscando tus próximas favoritas…</p>}
           {error && <div className="bv-home-feedback" role="status"><p>No pudimos actualizar la selección de cervezas.</p><button type="button" className="bv-home-button" onClick={retry}>Reintentar</button></div>}
           {data.destacados.length > 0 && <section className="bv-home-showcase" aria-labelledby="bv-featured-title">
             <div className="bv-home-section-title"><h2 id="bv-featured-title">{manualSelection ? 'Selección Beervana' : 'Favoritas de la gente'}</h2><p>{manualSelection ? 'Elegidas por la casa para tu próxima juntada.' : 'Las más elegidas, listas para descubrir.'}</p><Link to="/productos" className="bv-home-outline">Ver catálogo <ChevronRight size={17} /></Link></div>
@@ -118,16 +121,16 @@ export default function Home() {
           </section>}
           {!loading && !error && !data.destacados.length && <section className="bv-home-empty"><h2>Encontrá tu próxima favorita</h2><p>Explorá los estilos y marcas de nuestro catálogo.</p><Link to="/productos" className="bv-home-button">Ver cervezas <ArrowRight size={18} /></Link></section>}
           {offers.length > 0 && <OffersCarousel products={offers} onAdd={add} remaining={remaining} reducedMotion={reducedMotion} />}
-          <section className="bv-home-delivery" aria-labelledby="bv-delivery-title">
+          {!loading && <section className="bv-home-delivery" aria-labelledby="bv-delivery-title">
             <div className="bv-delivery-content"><h2 id="bv-delivery-title">De nuestra tienda a tu mesa</h2><p>Entregas rápidas y seguras.</p>
               <div className="bv-delivery-benefits"><div><Truck aria-hidden="true" /><strong>Trelew</strong><span>24 a 48 horas</span></div><div><Package aria-hidden="true" /><strong>Todo el país</strong><span>1 a 5 días</span></div><div><ShoppingBag aria-hidden="true" /><strong>Retiro en el local</strong><span>Sin cargo</span></div></div>
               <p className="bv-delivery-note">Plazos desde la confirmación de tu compra. Elegí cómo recibir tu pedido al finalizar.</p>
               <a className="bv-home-outline" href="https://www.google.com/maps/place/Universidad+Nacional+de+la+Patagonia+San+Juan+Bosco+-+Sede+Trelew/data=!4m2!3m1!1s0x0:0xc1b876370c365970?sa=X&ved=1t:2428&ictx=111" target="_blank" rel="noopener noreferrer"><MapPin size={17} /> Visitá nuestro local <ChevronRight size={17} /></a>
             </div><img className="bv-delivery-image" src={reparto} alt="Reparto de cervezas Beervana" width="621" height="325" loading="lazy" decoding="async" />
-          </section>
+          </section>}
         </div>
       </main>
-      <Footer />
+      {!loading && <Footer />}
     </>
   );
 }

@@ -290,3 +290,19 @@
 @media (max-width:767px) {
   .bv-cart-layout { grid-template-areas:"items" "summary" "offers"; }
 }
+
+.bv-vaciar {padding:0;margin:auto;width:min(440px,calc(100vw - 32px));border:1px solid #e9d6bb;border-radius:22px;background:#fffaf2;color:#35271f;box-shadow:0 20px 60px #24161040}
+.bv-vaciar::backdrop {background:#21170fc2;backdrop-filter:blur(3px)}
+.bv-vaciar section {position:relative;padding:28px;text-align:center}
+.bv-vaciar-icono {display:inline-grid;place-items:center;width:54px;height:54px;background:#ffe6ac;color:#623817;border-radius:50%}
+.bv-vaciar h2 {font:400 2.15rem/1.1 'Bebas Neue',sans-serif;margin:16px 0 8px}
+.bv-vaciar p {color:#624835;margin:0 auto 24px;max-width:310px;line-height:1.5}
+.bv-vaciar section>div {display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.bv-vaciar button {border-radius:10px;font-weight:650;color:#623817;min-height:44px;padding:9px 16px;border:1px solid #80542f;background:transparent}
+.bv-vaciar .bv-vaciar-x {position:absolute;top:10px;right:10px;width:44px;border:0;padding:0}
+.bv-vaciar button:hover {background:#f7ecd9}
+.bv-vaciar .bv-confirmar {background:#f5b632;color:#362310;border-color:#f5b632}
+.bv-vaciar .bv-confirmar:hover {background:#e5a51e}
+.bv-vaciar button:focus-visible {outline:3px solid #804318;outline-offset:3px}
+body:has(.bv-vaciar[open]) {overflow:hidden}
+@media(max-width:420px){.bv-vaciar section{padding:24px 18px}.bv-vaciar section>div button{width:100%}}

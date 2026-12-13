@@ -10,7 +10,7 @@
  * en segundo plano y con la prioridad más baja, mientras la persona lee el
  * aviso. Para cuando confirma la edad, ya está. */
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -37,9 +37,31 @@ const ComprobantePedido = lazy(() => import('./components/ComprobantePedido'));
 const FacturaPreview = lazy(() => import('./components/FacturaPreview'));
 const MisDatos = lazy(() => import('./components/MisDatos'));
 
+const esDestino = ruta => /^\/productos(?:\/|\?promocion=)[0-9]+$/.test(ruta);
+const entrada = new URLSearchParams(window.location.search).get('bvAbrir');
+if (window.location.pathname === '/' && esDestino(entrada)) {
+  window.history.replaceState(window.history.state, '', entrada);
+}
+
+function EnlacePush() {
+  const navegar = useNavigate();
+  React.useEffect(() => {
+    const abrir = event => {
+      if (event.data?.tipo !== 'bv-abrir' || !esDestino(event.data.ruta)) return;
+      if (!/^\/(productos(\/\d+)?)?$/.test(window.location.pathname)) return;
+      navegar(event.data.ruta);
+      event.ports[0]?.postMessage(true);
+    };
+    navigator.serviceWorker?.addEventListener?.('message', abrir);
+    return () => navigator.serviceWorker?.removeEventListener?.('message', abrir);
+  }, [navegar]);
+  return null;
+}
+
 export default function Tienda() {
   return (
     <Router>
+      <EnlacePush />
       {/* CartProvider va por fuera AuthProvider usa useCart() en su logout,
           así que necesita tener el contexto de carrito por encima. */}
       <CartProvider>
@@ -84,7 +106,7 @@ export default function Tienda() {
             </Routes>
           </Suspense>
           <AvisoCarrito />
-          <ToastContainer position="top-right" autoClose={3000} toastClassName="bv-toast" />
+          <ToastContainer position="top-right" limit={1} pauseOnHover pauseOnFocusLoss autoClose={4500} toastClassName="bv-toast" />
         </AuthProvider>
       </CartProvider>
     </Router>

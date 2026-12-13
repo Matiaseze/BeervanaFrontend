@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Dropdown, Navbar as BootstrapNavbar } from 'react-bootstrap';
+import Dropdown from 'react-bootstrap/Dropdown';
+import BootstrapNavbar from 'react-bootstrap/Navbar';
 import './Navigation.css';
 import CampanitaPagos from './CampanitaPagos';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -40,13 +41,11 @@ function Navbar() {
   const handleLogout = async () => {
     if (cerrandoSesion) return;
     setCerrandoSesion(true);
-    const aviso = toast.loading('Cerrando sesión…');
     try {
       if (!await logout()) return;
       toast.success('Sesión cerrada con éxito');
       navigate('/');
     } finally {
-      toast.dismiss(aviso);
       setCerrandoSesion(false);
     }
   };

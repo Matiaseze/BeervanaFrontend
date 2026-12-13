@@ -1,4 +1,8 @@
-export const precioVigente = product => Number(product.precio_final ?? product.precio);
+export const precioVigente = product => Number(
+  product.oferta_hasta && Date.parse(product.oferta_hasta) <= Date.now()
+    ? product.precio
+    : product.precio_final ?? product.precio
+);
 export const texto = value => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 export const precio = value => new Intl.NumberFormat('es-AR', {
   style: 'currency',
@@ -15,7 +19,8 @@ export function filtrar(products, params) {
   const max = params.get('max');
   const envase = params.get('envase');
   const alcohol = params.get('alcohol');
-  const result = products.filter(p => (!query || texto([p.nombre, p.marca?.nombre, p.estilo?.nombre].join(' ')).includes(query)) && (!brands.length || brands.includes(String(p.marca_id ?? p.marca?.id))) && (!styles.length || styles.includes(String(p.estilo_id ?? p.estilo?.id))) && (!min || precioVigente(p) >= Number(min)) && (!max || precioVigente(p) <= Number(max)) && (!envase || p.tipo_envase === envase) && (!alcohol || Number(p.graduacion) <= Number(alcohol)));
+  const promocion = params.get('promocion');
+  const result = products.filter(p => (!promocion || (p.oferta_activa && precioVigente(p) < Number(p.precio) && String(p.promocion_id) === promocion)) && (!query || texto([p.nombre, p.marca?.nombre, p.estilo?.nombre].join(' ')).includes(query)) && (!brands.length || brands.includes(String(p.marca_id ?? p.marca?.id))) && (!styles.length || styles.includes(String(p.estilo_id ?? p.estilo?.id))) && (!min || precioVigente(p) >= Number(min)) && (!max || precioVigente(p) <= Number(max)) && (!envase || p.tipo_envase === envase) && (!alcohol || Number(p.graduacion) <= Number(alcohol)));
   return result.sort((a, b) => {
     if (params.get('orden') === 'precio-asc') return precioVigente(a) - precioVigente(b) || a.nombre.localeCompare(b.nombre, 'es');
     if (params.get('orden') === 'precio-desc') return precioVigente(b) - precioVigente(a) || a.nombre.localeCompare(b.nombre, 'es');

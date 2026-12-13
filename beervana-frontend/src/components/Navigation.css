@@ -93,3 +93,20 @@
 .beervana-nav-actions .btn-outline-light:active .bv-cart-count {
   color: #8a5427;
 }
+
+.beervana-nav-actions.bv-nav-compacta:has(> .bv-cuenta) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: max-content;
+  max-width: 100%;
+}
+.beervana-nav-actions.bv-nav-compacta:has(> .bv-cuenta) :is(.bv-avisos-boton, .dropdown-toggle, a.btn) {
+  width: 100%;
+  height: 44px;
+  padding-inline: 6px;
+  gap: 6px !important;
+}
+.bv-nav-compacta .bv-cuenta .dropdown-toggle::after { margin-left: 0; }
+.bv-nav-compacta .bv-avisos-boton .bv-pending-count { margin-left: 0; }
+.bv-nav-compacta:has(> .bv-cuenta) > a.btn { min-width: min(85px, 25vw); }

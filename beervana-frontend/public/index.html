@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/beervana-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
     <meta
@@ -27,7 +29,7 @@
       tenía que bajarse y ejecutarse entero antes de que el navegador supiera
       siquiera que esta imagen existía.
     -->
-    <link rel="preload" href="%PUBLIC_URL%/ber1.webp" as="image" fetchpriority="high" />
+    <link rel="preload" href="%PUBLIC_URL%/logo-bv.webp" as="image" fetchpriority="high" />
 
     <link
       rel="preload"
@@ -47,6 +49,20 @@
     </style>
 
     <title>Beervana</title>
+  <script>
+      // Iniciar la descarga antes del router, solo en el inicio con edad confirmada.
+      try {
+        if (location.pathname === '/' && sessionStorage.getItem('beervana_age_confirmed') === 'yes') {
+          const hero = document.createElement('link');
+          hero.rel = 'preload';
+          hero.as = 'image';
+          hero.imageSrcset = '%PUBLIC_URL%/slide3-768.webp 768w, %PUBLIC_URL%/slide3-1440.webp 1440w';
+          hero.imageSizes = '100vw';
+          hero.fetchPriority = 'high';
+          document.head.appendChild(hero);
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <noscript>Beervana necesita JavaScript para funcionar. Activalo y volvé a cargar la página.</noscript>

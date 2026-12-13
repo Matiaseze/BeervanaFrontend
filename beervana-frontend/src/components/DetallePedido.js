@@ -1,3 +1,4 @@
+import useAvisoVisto from './useAvisoVisto';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -33,6 +34,7 @@ function DetallePedido({ desdeCarrito = false }) {
   const [pedidoGuardado, setPedido] = useState(pedidoInicial);
   const [cargando, setCargando] = useState(!pedidoInicial);
   const [error, setError] = useState(null);
+  useAvisoVisto('pedidos', !cargando && !error && !desdeCarrito && pedidoGuardado?.codigo === codigo ? codigo : null);
   const [procesando, setProcesando] = useState(false);
   const [carritoAlEnviar, setCarritoAlEnviar] = useState([]);
 
