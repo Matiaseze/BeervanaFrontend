@@ -33,7 +33,10 @@ api.interceptors.response.use(
     const url = error.config?.url || '';
     const esPublica = RUTAS_PUBLICAS.some(ruta => url.endsWith(ruta));
 
-    if (error.response?.status === 401 && !esPublica && localStorage.getItem('token')) {
+    // Una respuesta tardía de otra sesión no debe invalidar el token actual.
+    const vigente = localStorage.getItem('token');
+    if (error.response?.status === 401 && !esPublica && vigente &&
+        error.config?.headers?.Authorization === `Bearer ${vigente}`) {
       localStorage.removeItem('token');
       // Conservamos la copia de la cuenta para recuperar fallos; el invitado usa otra clave.
       sessionStorage.setItem('beervana_checkout_return', '/cart');

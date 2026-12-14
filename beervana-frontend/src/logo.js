@@ -8,6 +8,6 @@
  *
  * Desde public/ el nombre es fijo, y entonces index.html lo puede precargar
  * con fetchpriority="high" antes de que el JavaScript siquiera llegue. */
-const logo = `${process.env.PUBLIC_URL}/ber1.webp`;
+const logo = `${process.env.PUBLIC_URL}/logo-bv.webp`;
 
 export default logo;

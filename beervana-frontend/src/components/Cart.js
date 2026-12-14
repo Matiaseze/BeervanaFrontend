@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Minus, Plus, Trash2, ShoppingBag } from 'react-feather';
+import { ArrowLeft, ArrowRight, Minus, Plus, Trash2, ShoppingBag, X } from 'react-feather';
 import { toast } from 'react-toastify';
 import { useAuth } from '../AuthContext';
 import { useCart } from '../CartContext';
@@ -68,11 +68,19 @@ function Cart() {
     removeFromCart(id); // Quita el ítem completamente del estado
   };
 
+  const confirmacion = useRef(null);
+  const vaciando = useRef(false);
+  const unidades = cartItems.reduce((n, item) => n + Number(item.cantidad), 0);
+  const cancelar = () => confirmacion.current?.close();
   const handleVaciar = async () => {
+    if (vaciando.current || carritoBloqueado || !cartItems.length) return;
+    vaciando.current = true;
+    cancelar();
     setIsLoading(true);
     try {
       await clearCart();
     } finally {
+      vaciando.current = false;
       setIsLoading(false);
     }
   };
@@ -112,6 +120,19 @@ function Cart() {
 
   return (
     <>
+      <dialog className="bv-vaciar" ref={confirmacion} aria-labelledby="bv-vaciar-titulo" aria-describedby="bv-vaciar-info"
+        onClick={e => { if (e.target === e.currentTarget) cancelar(); }}>
+        <section>
+          <button type="button" className="bv-vaciar-x" onClick={cancelar} aria-label="Cerrar confirmación"><X size={21} /></button>
+          <span className="bv-vaciar-icono"><Trash2 size={25} aria-hidden="true" /></span>
+          <h2 id="bv-vaciar-titulo">¿Vaciar el carrito?</h2>
+          <p id="bv-vaciar-info">Se {unidades === 1 ? 'quitará la única unidad' : 'quitarán las ' + unidades + ' unidades'} de tu carrito. Esta acción no se puede deshacer.</p>
+          <div>
+            <button type="button" className="bv-conservar" onClick={cancelar}>Cancelar</button>
+            <button type="button" className="bv-confirmar" onClick={handleVaciar} disabled={isLoading || carritoBloqueado || !cartItems.length}>Sí, vaciar carrito</button>
+          </div>
+        </section>
+      </dialog>
       <main className="bv-cart">
         <div className="bv-cart-container">
           <Link className="bv-cart-back" to="/productos">
@@ -120,7 +141,10 @@ function Cart() {
           <div className="bv-cart-heading">
             <h1>Tu carrito</h1>
             {cartItems.length > 0 && (
-              <button type="button" className="bv-cart-clear" disabled={isLoading || carritoBloqueado} onClick={handleVaciar}>
+              <button type="button" className="bv-cart-clear" disabled={isLoading || carritoBloqueado} aria-haspopup="dialog" onClick={() => {
+                confirmacion.current.showModal();
+                confirmacion.current.querySelector('.bv-conservar').focus();
+              }}>
                 <Trash2 size={17} aria-hidden="true" />
                 {isLoading ? 'Procesando…' : 'Vaciar carrito'}
               </button>

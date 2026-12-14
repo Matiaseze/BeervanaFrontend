@@ -72,20 +72,35 @@
   --toastify-color-progress-success: #c58932;
 }
 
-.bv-cart-notice-in { animation: bv-cart-notice-enter 400ms cubic-bezier(.25, .46, .45, .94) both; }
-.bv-cart-notice-out { animation: bv-cart-notice-exit 150ms ease-in both; }
 
-@keyframes bv-cart-notice-enter {
-  from { opacity: 0; transform: translate(100%, -100%); }
-  to { opacity: 1; transform: translate(0, 0); }
+/* Una sola tarjeta visible. Los avisos en espera conservan su tiempo. */
+.bv-cart-notice { position:relative; pointer-events:auto; --bv-tiempo:4.5s }
+.bv-aviso-animado { overflow:hidden; animation:bv-entrar .28s cubic-bezier(.2,.8,.3,1) both }
+.bv-aviso-animado.bv-aviso-sale { animation:bv-salir .2s ease-in both; pointer-events:none }
+.bv-reloj {
+  position:absolute; bottom:0; left:0; right:0; height:4px;
+  background:#e9a221; transform-origin:left center;
+  animation:bv-reloj var(--bv-tiempo) linear forwards;
 }
-
-@keyframes bv-cart-notice-exit {
-  from { opacity: 1; }
-  to { opacity: 0; transform: translateY(8px) scale(.97); }
+@keyframes bv-entrar {
+  from { opacity:0; transform:translateX(42px) scale(.98) }
+  to { opacity:1; transform:none }
 }
+@keyframes bv-salir {
+  from { opacity:1; transform:none }
+  to { opacity:0; transform:translateX(26px) scale(.985) }
+}
+@keyframes bv-reloj { from { transform:scaleX(1) } to { transform:scaleX(0) } }
 
+body:has(.Toastify__toast) .bv-aviso-animado,
+body:has(.bv-cart-notice) .bv-tarjeta-aviso,
+body:has(dialog[open]) .bv-aviso-animado,
+.bv-aviso-animado[data-pausa="true"] {
+  visibility:hidden; pointer-events:none; animation-play-state:paused;
+}
+.bv-aviso-animado .bv-reloj { animation-play-state:inherit }
+.bv-aviso-animado:is(:hover,:focus-within) .bv-reloj { animation-play-state:paused }
 @media (prefers-reduced-motion: reduce) {
-  .bv-cart-notice-in,
-  .bv-cart-notice-out { animation-duration: 1ms; }
+  .bv-aviso-animado,.bv-aviso-animado.bv-aviso-sale { animation-duration:1ms }
+  .bv-reloj { opacity:0 }
 }

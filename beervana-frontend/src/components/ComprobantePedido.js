@@ -1,3 +1,4 @@
+import useAvisoVisto from './useAvisoVisto';
 import CargaPedido from './CargaPedido';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -31,6 +32,7 @@ function ComprobantePedido() {
   const [pedido, setPedido] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  useAvisoVisto('pedidos', !cargando && !error && pedido?.codigo === codigo ? codigo : null);
 
   useEffect(() => {
     let vigente = true;

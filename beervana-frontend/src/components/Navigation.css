@@ -27,20 +27,31 @@
 .footer-custom .social-icons { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .footer-custom .social-icons a { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; margin:0; }
 .footer-custom a:focus-visible, .beervana-navbar a:focus-visible { outline:2px solid var(--beervana-amber); outline-offset:4px; }
-@media (max-width:991px) {
-  .beervana-navbar .navbar-brand img {
-  width: 155px;
-  height: 60px;
-}
-  .beervana-navbar .navbar-collapse { padding:12px 0; }
-  .beervana-navbar .nav-link { padding:10px 0; }
-  .beervana-nav-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); margin-top:12px; }
-}
 
 /* Tipografía original de los enlaces del menú */
 .beervana-navbar .navbar-nav .nav-link {
   font-family: 'Bebas Neue', sans-serif;
+  font-size: 1.4rem;
 }
+
+/* Página actual. Antes no había ninguna señal de en qué sección estabas. */
+.beervana-navbar .navbar-nav .nav-link.bv-actual { color: var(--beervana-amber); }
+
+/* Texto al lado de los iconos de la barra de acciones. En escritorio queda solo
+   para lectores de pantalla; en móvil se muestra, porque tres iconos sueltos no
+   dicen nada. */
+.bv-accion-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* Pedidos por pagar: el acceso al carrito siempre permanece disponible. */
 .beervana-nav-actions .bv-pending-count {
   display: inline-flex;
@@ -77,14 +88,6 @@
   min-height: 44px;
 }
 
-@media (max-width: 991.98px) {
-  .bv-nav-compacta .bv-avisos { position: static; }
-  .bv-nav-compacta .bv-avisos-panel {
-    position: absolute;
-    inset: 100% 16px auto auto;
-  }
-}
-
 .bv-cart-count {
   color: var(--beervana-amber);
   font-weight: 700;
@@ -92,4 +95,148 @@
 .beervana-nav-actions .btn-outline-light:hover .bv-cart-count,
 .beervana-nav-actions .btn-outline-light:active .bv-cart-count {
   color: #8a5427;
+}
+
+/* ============================= Escritorio ============================= */
+@media (min-width: 992px) {
+  .beervana-navbar .navbar-nav .nav-link.bv-actual {
+    box-shadow: inset 0 -2px var(--beervana-amber);
+  }
+  .beervana-nav-actions.bv-nav-compacta:has(> .bv-cuenta) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    width: max-content;
+    max-width: 100%;
+  }
+  .beervana-nav-actions.bv-nav-compacta:has(> .bv-cuenta) :is(.bv-avisos-boton, .dropdown-toggle, a.btn) {
+    width: 100%;
+    height: 44px;
+    padding-inline: 6px;
+    gap: 6px !important;
+  }
+  .bv-nav-compacta .bv-cuenta .dropdown-toggle::after { margin-left: 0; }
+  .bv-nav-compacta .bv-avisos-boton .bv-pending-count { margin-left: 0; }
+  .bv-nav-compacta:has(> .bv-cuenta) > a.btn { min-width: min(85px, 25vw); }
+}
+
+/* =================== Menú plegado (menos de 992 px) =================== */
+@media (max-width: 991.98px) {
+  .beervana-navbar { padding: 8px 0; }
+
+  /* El logo acompaña al ancho de la pantalla en vez de empujar al botón. */
+  .beervana-navbar .navbar-brand { margin-right: 12px; }
+  .beervana-navbar .navbar-brand img {
+    width: clamp(124px, 40vw, 158px);
+    height: auto;
+    aspect-ratio: 206 / 80;
+  }
+
+  /* Hamburguesa cuadrada, con los 48 px de área de toque recomendados. */
+  .beervana-navbar .navbar-toggler {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 10px;
+  }
+
+  /* Una línea separa la cabecera del menú desplegado. */
+  .beervana-navbar .navbar-collapse {
+    margin-top: 10px;
+    padding: 6px 0 0;
+    border-top: 1px solid #ffffff1f;
+  }
+
+  /* Cada enlace ocupa el ancho completo: antes solo se podía tocar encima de
+     la palabra y el resto de la fila no hacía nada. */
+  .beervana-navbar .navbar-nav .nav-item + .nav-item {
+    border-top: 1px solid #ffffff14;
+  }
+  .beervana-navbar .navbar-nav .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 6px 10px;
+    border-left: 3px solid transparent;
+    letter-spacing: .4px;
+  }
+  .beervana-navbar .navbar-nav .nav-link:active { background: #ffffff12; }
+  .beervana-navbar .navbar-nav .nav-link.bv-actual {
+    border-left-color: var(--beervana-amber);
+    background: #f0ad3214;
+  }
+
+  /* Barra de acciones. minmax(0, 1fr) es la clave del arreglo: deja que las
+     columnas se achiquen por debajo de su contenido. Con el mínimo de 140 px
+     que había antes, tres botones pedían 436 px y estiraban la página entera
+     hasta 452 px, así que en cualquier teléfono el botón de cuenta quedaba
+     fuera de la pantalla. */
+  .beervana-nav-actions,
+  .beervana-nav-actions.bv-nav-compacta:has(> .bv-cuenta) {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: auto;
+    max-width: 100%;
+    margin-top: 14px;
+  }
+  .beervana-nav-actions > * { min-width: 0; }
+
+  /* Los tres botones comparten la fila en partes iguales y llevan el icono
+     arriba y el texto abajo, que es lo que entra sin apretar en 280 px. */
+  .beervana-nav-actions :is(.btn, .bv-avisos-boton, .dropdown-toggle) {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 4px;
+    gap: 0 6px !important;
+    border-radius: 10px;
+    line-height: 1.1;
+  }
+  .beervana-nav-actions .bv-accion-texto {
+    position: static;
+    /* El texto va siempre al final, aunque en el HTML de la campanita la
+       insignia venga despues. Sin esto la insignia caia en una tercera linea
+       y ese boton quedaba 13 px mas alto que los otros dos. El orden del HTML
+       se respeta para que el lector de pantalla siga diciendo "Avisos, 3 sin
+       leer" y no al reves. */
+    order: 1;
+    flex: 0 0 100%;
+    width: auto;
+    height: auto;
+    margin: 2px 0 0;
+    overflow: visible;
+    clip: auto;
+    text-align: center;
+    font-size: .74rem;
+    font-weight: 600;
+    letter-spacing: .3px;
+  }
+  /* El texto ya dice que es un desplegable; la flecha solo roba lugar. */
+  .bv-cuenta .dropdown-toggle::after { display: none; }
+
+  /* La insignia mide lo mismo que los iconos para que la primera linea tenga
+     la misma altura en los tres botones, con aviso o sin aviso. */
+  .beervana-nav-actions .bv-pending-count {
+    min-width: 18px;
+    height: 18px;
+    margin-left: 6px;
+    padding: 0 5px;
+    font-size: .68rem;
+  }
+
+  .bv-nav-compacta .bv-avisos { position: static; }
+  .bv-nav-compacta .bv-avisos-panel {
+    position: absolute;
+    inset: 100% 16px auto auto;
+  }
 }

@@ -1,20 +1,13 @@
 import React from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 
-/* const ProtectedRoute = ({ children }) => {
-  const { user } = useAuth(); 
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
+export default function ProtectedRoute({ children }) {
+  const { isAuthenticated } = useAuth();
+  const { pathname } = useLocation();
+  if (!isAuthenticated) {
+    const factura = /^\/facturas\/\d+$/.test(pathname) ? pathname : undefined;
+    return <Navigate to="/login" state={{ factura }} replace />;
   }
-
   return children;
-}; */
-const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated } = useAuth(); 
-  if (!isAuthenticated) return <Navigate to="/login" replace />;
-  return children;
-};
-
-export default ProtectedRoute;
+}

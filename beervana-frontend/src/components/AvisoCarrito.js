@@ -9,24 +9,25 @@ export default function AvisoCarrito() {
   const [vencido, setVencido] = useState(null);
   const saliendo = Boolean(visible && (visible !== avisoCarrito || visible === vencido));
 
+  const [pausa, setPausa] = useState(document.hidden);
   useEffect(() => {
     if (!visible && avisoCarrito !== vencido) setVisible(avisoCarrito);
   }, [avisoCarrito, vencido, visible]);
-
   useEffect(() => {
-    if (!visible || saliendo) return;
-    const timer = window.setTimeout(() => setVencido(visible), 4500);
-    return () => window.clearTimeout(timer);
-  }, [saliendo, visible]);
+    const actualizar = () => setPausa(document.hidden);
+    document.addEventListener('visibilitychange', actualizar);
+    return () => document.removeEventListener('visibilitychange', actualizar);
+  }, []);
 
   return (
     <div className="bv-cart-notice-slot">
       {visible && (
         <div
-          className={`bv-cart-notice ${saliendo ? 'bv-cart-notice-out' : 'bv-cart-notice-in'}`}
+          className={`bv-cart-notice bv-aviso-animado ${saliendo ? 'bv-aviso-sale' : ''}`}
+          data-pausa={pausa}
           onAnimationEnd={event => {
-            if (event.target !== event.currentTarget || event.animationName !== 'bv-cart-notice-exit') return;
-            setVisible(avisoCarrito === vencido ? null : avisoCarrito);
+            if (event.target !== event.currentTarget || event.animationName !== 'bv-salir') return;
+            setVisible(null);
           }}
         >
           <span className="bv-cart-notice-icon"><ShoppingBag size={18} aria-hidden="true" /></span>
@@ -37,10 +38,11 @@ export default function AvisoCarrito() {
           <button type="button" className="bv-cart-notice-close" aria-label="Cerrar aviso del carrito"
             onClick={() => {
               setVencido(visible);
-              setVisible(null);
+
             }}>
             <X size={18} aria-hidden="true" />
           </button>
+          <i className="bv-reloj" aria-hidden="true" onAnimationEnd={() => setVencido(visible)} />
         </div>
       )}
     </div>

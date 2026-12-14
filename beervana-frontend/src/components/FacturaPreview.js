@@ -1,3 +1,4 @@
+import useAvisoVisto from './useAvisoVisto';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { obtenerFactura } from '../services/factura';
@@ -13,9 +14,13 @@ function FacturaPreview() {
   const [factura, setFactura] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState(null);
+  useAvisoVisto('pagos', !cargando && !error && factura && String(factura.id) === id ? id : null);
 
   useEffect(() => {
     let vigente = true;
+    setCargando(true);
+    setError(null);
+    setFactura(null);
 
     obtenerFactura(id)
       .then(res => { if (vigente) setFactura(res.data); })

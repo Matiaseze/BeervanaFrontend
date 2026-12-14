@@ -88,3 +88,85 @@
 @media (max-width: 991.98px) {
   .bv-avisos-panel { position: static; margin-top: 8px; }
 }
+
+.bv-dialogo-avisos {
+  color: #342820;
+  background: #fffaf2;
+  border: 1px solid #d9c8b2;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 8px 30px #34282035;
+}
+.bv-dialogo-avisos { width: min(440px, calc(100vw - 32px)); }
+.bv-dialogo-avisos::backdrop { background: #21171088; }
+.bv-dialogo-avisos h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.3rem;
+}
+.bv-avisos-primario,
+.bv-avisos-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #70401d;
+  border-radius: 8px;
+  color: #70401d;
+  background: transparent;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bv-avisos-primario { background: #70401d; color: #fffaf2; }
+.bv-avisos-primario:hover { background: #503018; color: #fffaf2; }
+.bv-avisos-primario:disabled { opacity: .65; }
+.bv-dialogo-avisos > .bv-avisos-secundario { margin: 8px 0 0 8px; }
+
+
+
+.bv-avisos-panel {
+  width:min(380px,calc(100vw - 32px)); max-height:min(580px,72dvh);
+  border-radius:18px; scrollbar-width:thin; scrollbar-color:#b59879 transparent;
+  text-align:left; overflow-wrap:anywhere; line-height:1.45;
+}
+.bv-head,.bv-tabs,.bv-push label {display:flex;align-items:center;gap:8px}
+.bv-head {margin-bottom:12px}
+.bv-head h2 {flex:1;margin:0;font-weight:700;font-size:1.25rem}
+.bv-head button,.bv-tabs button {
+  color:#562e16;background:none;border:0;min-height:40px;min-width:36px;padding:4px;
+}
+.bv-head button:hover,.bv-tabs button:hover {background:#f8ecd8;border-radius:8px}
+.bv-tabs {margin-bottom:14px;border-bottom:1px solid #ddcab3;gap:18px}
+.bv-tabs button[aria-pressed=true] {box-shadow:inset 0 -3px #f5b632;font-weight:700}
+.bv-avisos-panel .bv-aviso-card {padding:14px;border-radius:14px}
+.bv-aviso-card:not(.bv-aviso-card-leido) {background:#fff3d6;border-color:#e8bc67}
+.bv-aviso-card:not(.bv-aviso-card-leido) strong::before {content:'';display:inline-block;width:10px;height:10px;border-radius:50%;background:#efa30b;margin-right:8px}
+.bv-aviso-card mark {display:table;background:#f5b632;border-radius:6px;padding:2px 8px;margin-top:6px;color:#342820;font-weight:700}
+.bv-aviso-acciones {flex-direction:column}
+.bv-aviso-acciones .bv-aviso-leer {border:0;text-decoration:underline;background:none;color:#623817}
+.bv-push {display:grid;gap:10px;margin-top:10px}
+.bv-push label {cursor:pointer;min-height:52px;border-bottom:1px solid #dfceba;color:#402411;font-weight:600}
+.bv-push input[type=checkbox] {order:2;margin-left:auto;width:22px;height:22px;accent-color:#623817;cursor:pointer}
+.bv-push .bv-avisos-primario,.bv-dialogo-avisos .bv-avisos-primario {background:#f5b632;border-color:#f5b632;color:#342010;width:100%}
+.bv-dialogo-avisos > .bv-avisos-secundario {width:100%;margin:10px 0 0;border:0;text-decoration:underline}
+.bv-info {background:#fff0ce;border-radius:12px;padding:12px}
+@media(max-width:991.98px){.bv-avisos-panel{max-width:100%;max-height:58dvh}}
+
+.bv-push fieldset {min-width:0;margin:0;padding:0;border:0}
+.bv-push legend {float:none;font-size:1.05rem;font-weight:700;color:#512d16;margin:0 0 4px}
+.bv-push small {display:block;color:#634631;font-size:.9rem;line-height:1.4}
+.bv-push label {gap:10px;line-height:1.3}
+.bv-push label svg,.bv-push input {flex-shrink:0}
+.bv-push + .bv-push {border-top:1px solid #d9c8b2;margin-top:18px;padding-top:16px}
+.bv-push .bv-avisos-primario {margin-top:10px}
+.bv-push .bv-avisos-primario:disabled {background:#eee2d2;border-color:#decdb7;opacity:1}
+.bv-push [role=status] {font-size:.92rem;color:#562e16}
+.bv-dialogo-avisos {max-height:85dvh;overflow:auto}
+.bv-push .bv-avisos-primario:disabled,
+.bv-push .bv-avisos-primario:disabled:hover {cursor:not-allowed;background:#ece1d2;border-color:#d7c8b6;color:#6d5845;box-shadow:none}
+
+.bv-push button + small {margin-top:9px}
+.bv-push small + label {margin-top:6px}
+.bv-avisos-panel .bv-head {position:sticky;top:-16px;z-index:2;background:#fffaf2;padding:8px 0}

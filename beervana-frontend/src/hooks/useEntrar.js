@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../AuthContext';
 import { leerInvitado } from '../utils/carritoInvitado';
@@ -11,6 +11,7 @@ import { leerInvitado } from '../utils/carritoInvitado';
 export default function useEntrar() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const { state } = useLocation();
 
   return async (data, { mensaje = '¡Bienvenido a Beervana!', idAlternativo } = {}) => {
     if (!data?.token) throw new Error('Respuesta sin token');
@@ -24,7 +25,11 @@ export default function useEntrar() {
     if (guardado !== false) toast.success(mensaje);
 
     sessionStorage.removeItem('beervana_checkout_return');
-    navigate(volverAlCarrito || guardado === false ? '/cart' : '/', { replace: true });
+    const factura = typeof state?.factura === 'string' && /^\/facturas\/\d+$/.test(state.factura)
+      ? state.factura
+      : null;
+    const destino = guardado === false ? '/cart' : factura ?? (volverAlCarrito ? '/cart' : '/');
+    navigate(destino, { replace: true });
 
     return guardado;
   };
