@@ -36,7 +36,7 @@
   display:block;
   text-transform:uppercase;
   letter-spacing:.13em;
-  font-size:.72rem;
+  font-size:.75rem;
 }
 .bv-eyebrow {
   letter-spacing:.23em;
@@ -81,7 +81,7 @@
   outline-offset:2px;
 }
 .bv-sort select,.bv-filter-content select,.bv-filter-content input[type=number] {
-  min-height:44px;
+  min-height:48px;
   border:1px solid #cbbfaf;
   border-radius:7px;
   background:#fffdf9;
@@ -96,7 +96,7 @@
   width:100%;
 }
 .bv-outline,.bv-primary {
-  min-height:44px;
+  min-height:48px;
   padding:10px 16px;
   border-radius:7px;
   font:inherit;
@@ -201,6 +201,9 @@
 .bv-product-body h2 a {
   color:#212529;
   text-decoration:none;
+  display:block;
+  padding-block:13px;
+  margin-block:-13px;
 }
 .bv-product-body h2 a:hover {
   color:#8a5915;
@@ -213,7 +216,7 @@
   line-height:1.5;
 }
 .bv-tasting {
-  font-size:.73rem;
+  font-size:.8rem;
 }
 .bv-card-bottom {
   display:flex;
@@ -228,8 +231,9 @@
   overflow-wrap:anywhere;
 }
 .bv-cart-button {
-  padding:10px;
-  min-width:44px;
+  padding:12px;
+  min-width:48px;
+  min-height:48px;
   flex-shrink:0;
 }
 .bv-product-body small {
@@ -402,7 +406,7 @@
     font-size:1rem;
   }
   .bv-brand {
-    font-size:.65rem;
+    font-size:.75rem;
     letter-spacing:.08em;
   }
   .bv-detail {
@@ -613,7 +617,7 @@
 }
 .bv-filter-clear {
   align-self: flex-start;
-  min-height: 36px;
+  min-height: 48px;
   padding: 4px 10px;
   border: 1px solid #ae947a;
   border-radius: 6px;
@@ -744,5 +748,71 @@
   }
   .bv-filter-content:not(.is-open) {
     display:none;
+  }
+}
+
+/* Tarjetas fantasma mientras carga el catálogo. Existen para reservar la
+   altura: antes la grilla estaba vacía y, al llegar la API, todo lo de abajo
+   saltaba de golpe (era el CLS de la página). */
+.bv-card-esqueleto {
+  pointer-events:none;
+}
+.bv-card-esqueleto .bv-product-photo {
+  background:#eee5d6;
+}
+.bv-card-esqueleto .bv-product-body span {
+  display:block;
+  height:14px;
+  margin-bottom:10px;
+  border-radius:6px;
+  background:#ece3d5;
+}
+.bv-card-esqueleto .bv-product-body span:nth-child(1) { width:45%; }
+.bv-card-esqueleto .bv-product-body span:nth-child(2) { width:85%; height:20px; }
+.bv-card-esqueleto .bv-product-body span:nth-child(3) { width:60%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bv-card-esqueleto .bv-product-photo,
+  .bv-card-esqueleto .bv-product-body span {
+    animation:bv-esqueleto 1.3s ease-in-out infinite;
+  }
+}
+
+@keyframes bv-esqueleto {
+  50% { opacity:.55; }
+}
+
+/* Ficha fantasma del detalle: reserva el alto de la foto y del texto para que
+   la página no se estire cuando llega la respuesta. */
+.bv-detail-esqueleto .bv-detail-photo {
+  min-height:360px;
+}
+.bv-detail-esqueleto .bv-detail-content span {
+  display:block;
+  margin-bottom:20px;
+  border-radius:6px;
+  background:#ece3d5;
+}
+.bv-detail-esqueleto .bv-detail-content span:nth-child(1) { width:35%;  height:18px;  }  /* marca */
+.bv-detail-esqueleto .bv-detail-content span:nth-child(2) { width:80%;  height:46px;  }  /* título */
+.bv-detail-esqueleto .bv-detail-content span:nth-child(3) { width:100%; height:190px; }  /* descripción */
+.bv-detail-esqueleto .bv-detail-content span:nth-child(4) { width:45%;  height:36px;  }  /* precio */
+.bv-detail-esqueleto .bv-detail-content span:nth-child(5) { width:55%;  height:24px;  }  /* stock */
+.bv-detail-esqueleto .bv-detail-content span:nth-child(6) { width:100%; height:72px;  }  /* comprar */
+.bv-detail-esqueleto .bv-detail-content span:nth-child(7) { width:100%; height:207px; }  /* ficha técnica */
+
+.bv-oculto {
+  position:absolute;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  clip-path:inset(50%);
+  white-space:nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bv-detail-esqueleto .bv-detail-photo,
+  .bv-detail-esqueleto .bv-detail-content span {
+    animation:bv-esqueleto 1.3s ease-in-out infinite;
   }
 }

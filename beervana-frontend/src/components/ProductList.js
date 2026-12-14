@@ -5,6 +5,7 @@ import { ChevronDown, Search, Sliders, ShoppingCart, X } from 'react-feather';
 import api from '../services/api';
 import { useCart } from '../CartContext';
 import Footer from './Footer';
+import ProductImage from './ProductImage';
 import { disponible, precioVigente, filtrar, opciones, precio, texto } from '../utils/catalogo';
 import './Catalogo.css';
 export default function ProductList() {
@@ -129,16 +130,14 @@ export default function ProductList() {
      <div className="bv-active-filters">{chips.map(([key, value]) => <button type="button" key={`${key}-${value}`} onClick={() => remove(key, value)} aria-label={`Quitar ${chipLabel(key, value)}`}>{chipLabel(key, value)} <X size={14} aria-hidden="true" /></button>)}</div>
      <span className="bv-count" role="status">{loading ? 'Cargando…' : !error && `${filtered.length} ${filtered.length === 1 ? 'cerveza' : 'cervezas'}`}</span>
     </div>
-   {loading ? <p className="bv-message" role="status">Estamos preparando la selección…</p> : error ? <div className="bv-message" role="alert"><p>{error}</p><button className="bv-primary" onClick={() => setAttempt(n => n + 1)}>Reintentar</button></div> : !filtered.length ? <div className="bv-message"><h2>No encontramos cervezas con esos filtros.</h2><button className="bv-outline" onClick={() => setParams({})}>Ver todas</button></div> : <>
-    <div className="bv-product-grid">{filtered.slice((page - 1) * 12, page * 12).map(product => {
+   {loading ? <div className="bv-product-grid" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <article className="bv-product-card bv-card-esqueleto" key={i}><div className="bv-product-photo" /><div className="bv-product-body"><span /><span /><span /></div></article>)}</div> : error ? <div className="bv-message" role="alert"><p>{error}</p><button className="bv-primary" onClick={() => setAttempt(n => n + 1)}>Reintentar</button></div> : !filtered.length ? <div className="bv-message"><h2>No encontramos cervezas con esos filtros.</h2><button className="bv-outline" onClick={() => setParams({})}>Ver todas</button></div> : <>
+    <div className="bv-product-grid">{filtered.slice((page - 1) * 12, page * 12).map((product, indice) => {
               const remaining = Math.max(0, disponible(product) - (cartItems.find(i => i.id === product.id)?.cantidad || 0));
               const target = `/productos/${product.id}`;
               return <article className="bv-product-card" key={product.id}>
       <Link className="bv-product-photo" to={target} state={{
                   catalogSearch: params.toString()
-                }} aria-label={`Ver ${product.nombre}`}><img src={product.imagen} alt={product.nombre} loading="lazy" onError={e => {
-                    e.currentTarget.style.display = 'none';
-                  }} /></Link>
+                }} aria-label={`Ver ${product.nombre}`}><ProductImage product={product} loading={indice < 4 ? 'eager' : 'lazy'} fetchPriority={indice === 0 ? 'high' : undefined} /></Link>
       <div className="bv-product-body"><span className="bv-brand">{product.marca?.nombre}</span><h2><Link to={target} state={{
                       catalogSearch: params.toString()
                     }}>{product.nombre}</Link></h2><p className="bv-meta">{[product.estilo?.nombre, product.capacidad].filter(Boolean).join(' · ')}</p><p className="bv-tasting">{product.graduacion != null ? `${product.graduacion}% alc.` : ''}{product.ibu != null ? ` · ${product.ibu} IBU` : ''}</p>
