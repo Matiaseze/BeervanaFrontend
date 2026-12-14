@@ -10,6 +10,12 @@ import { useCart } from '../CartContext';
 import { useAuth } from '../AuthContext';
 import { toast } from 'react-toastify';
 
+const SECCIONES = [
+  { to: '/', texto: 'Inicio' },
+  { to: '/productos', texto: 'Productos' },
+  { to: '/sobre-nosotros', texto: 'Sobre nosotros' },
+];
+
 function Navbar() {
   const [expanded, setExpanded] = useState(false);
   const [cerrandoSesion, setCerrandoSesion] = useState(false);
@@ -59,15 +65,18 @@ function Navbar() {
         <BootstrapNavbar.Toggle aria-controls="navbarNav" aria-label="Abrir o cerrar menú" />
         <BootstrapNavbar.Collapse className="justify-content-between" id="navbarNav">
           <ul className="navbar-nav mx-auto">
-            <li className="nav-item">
-              <Link onClick={closeMenu} className="nav-link" data-tooltip="off" style={{ fontSize: '1.4rem' }} to="/">Inicio</Link>
-            </li>
-            <li className="nav-item">
-              <Link onClick={closeMenu} className="nav-link" data-tooltip="off" style={{ fontSize: '1.4rem' }} to="/productos">Productos</Link>
-            </li>
-            <li className="nav-item">
-              <Link onClick={closeMenu} className="nav-link" data-tooltip="off" style={{ fontSize: '1.4rem' }} to="/sobre-nosotros">Sobre nosotros</Link>
-            </li>
+            {SECCIONES.map(({ to, texto }) => {
+              const actual = to === '/' ? pathname === '/' : pathname.startsWith(to);
+              return (
+                <li className="nav-item" key={to}>
+                  <Link onClick={closeMenu} to={to} data-tooltip="off"
+                    className={`nav-link${actual ? ' bv-actual' : ''}`}
+                    aria-current={actual ? 'page' : undefined}>
+                    {texto}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
 
           <div className={`beervana-nav-actions${isAuthenticated || !enLogin ? ' bv-nav-compacta' : ''}`}>
@@ -78,6 +87,7 @@ function Navbar() {
                   aria-label={`Carrito: ${itemCount} productos`}>
                   <ShoppingCart size={18} aria-hidden="true" />
                   <span className={itemCount > 0 ? "bv-cart-count" : undefined} aria-hidden="true">({itemCount})</span>
+                  <span className="bv-accion-texto" aria-hidden="true">Carrito</span>
                 </Link>
                 <Dropdown align="end" key={user} className="bv-cuenta">
                   <Dropdown.Toggle id="beervana-cuenta" data-tooltip="Mi cuenta" variant="outline-light"
@@ -87,6 +97,7 @@ function Navbar() {
                     {pedidosPendientes.length > 0 && (
                       <span className="bv-pending-count m-0" aria-hidden="true">{pedidosPendientes.length}</span>
                     )}
+                    <span className="bv-accion-texto" aria-hidden="true">Cuenta</span>
                   </Dropdown.Toggle>
                   <Dropdown.Menu>
                     <Dropdown.Item as={Link} to="/mis-datos" onClick={closeMenu}>
@@ -115,6 +126,7 @@ function Navbar() {
                   className="btn btn-outline-light d-flex align-items-center gap-2">
                   <ShoppingCart size={18} aria-hidden="true" />
                   <span className={itemCount > 0 ? 'bv-cart-count' : undefined} aria-hidden="true">({itemCount})</span>
+                  <span className="bv-accion-texto" aria-hidden="true">Carrito</span>
                 </Link>
                 {enLogin ? (
                   <Link onClick={closeMenu} to="/registro" className="btn btn-outline-warning">
@@ -124,6 +136,7 @@ function Navbar() {
                   <Link onClick={closeMenu} to="/login" data-tooltip="Ingresar" aria-label="Ingresar"
                     className="btn btn-outline-warning d-flex align-items-center">
                     <User size={19} aria-hidden="true" />
+                    <span className="bv-accion-texto" aria-hidden="true">Ingresar</span>
                   </Link>
                 )}
               </>

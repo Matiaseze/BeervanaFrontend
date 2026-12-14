@@ -108,7 +108,7 @@ export default function CampanitaPagos({ alAbrirFactura }) {
     }}>
       <summary className="btn btn-outline-light bv-avisos-boton">
         <Bell size={18} aria-hidden="true" />
-        <span className="visually-hidden">Notificaciones</span>
+        <span className="bv-accion-texto">Avisos</span>
         {datos?.sin_leer > 0 && (
           <span className="bv-pending-count" aria-label={`${datos.sin_leer} sin leer`}>
             {datos.sin_leer}
