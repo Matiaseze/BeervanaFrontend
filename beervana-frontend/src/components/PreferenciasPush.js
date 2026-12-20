@@ -45,6 +45,32 @@ function Campana({ inicial, refrescar }) {
   </form>;
 }
 
+// Un corte de red puede ocurrir después de que Laravel haya guardado el cambio.
+// Consultamos el mismo dispositivo una sola vez, sin repetir la escritura.
+async function activarSuscripcion(datos, avisar) {
+  const sesion = localStorage.getItem('token');
+  try {
+    await api.put('/push/suscripcion', datos, { timeout: 10000 });
+  } catch (error) {
+    if (error.response || !['ECONNABORTED', 'ETIMEDOUT', 'ERR_NETWORK'].includes(error.code)) throw error;
+    if (!sesion || localStorage.getItem('token') !== sesion) return false;
+    avisar('Verificando si se guardaron los cambios…');
+    const { data } = await api.post('/push/estado', { endpoint: datos.endpoint }, { timeout: 10000 });
+    if (data?.preferencias?.cervezas !== datos.cervezas ||
+        data?.preferencias?.promociones !== datos.promociones) return false;
+  }
+  return !!sesion && localStorage.getItem('token') === sesion;
+}
+
+function errorServidor(error) {
+  const estado = error.response?.status;
+  if (estado === 401) return 'Tu sesión venció. Volvé a ingresar.';
+  if (estado === 422) return 'Beervana rechazó los datos de la suscripción (HTTP 422).';
+  if (estado === 429) return 'Hubo demasiados intentos. Esperá un minuto antes de volver a probar.';
+  if (estado) return 'Beervana respondió con un error (HTTP ' + estado + ').';
+  return 'No pudimos confirmar el cambio. Revisá tu conexión y volvé a consultar las preferencias.';
+}
+
 function Comerciales({ alGuardar }) {
   const [info, setInfo] = useState(null);
   const [cervezas, setCervezas] = useState(false);
@@ -126,14 +152,25 @@ function Comerciales({ alGuardar }) {
       if (!sub) sub = await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: clave });
       const { endpoint, keys } = sub.toJSON();
       fase = 'servidor';
-      await api.put('/push/suscripcion', { endpoint, auth: keys.auth, p256dh: keys.p256dh, cervezas, promociones }, { timeout: 10000 });
+      const confirmado = await activarSuscripcion({
+        endpoint, auth: keys.auth, p256dh: keys.p256dh, cervezas, promociones
+      }, setMensaje);
+      if (!confirmado) {
+        setMensaje('No pudimos verificar la selección en tu cuenta. Revisá tus preferencias antes de reintentar.');
+        return;
+      }
+      fase = 'interfaz';
       window.dispatchEvent(new Event('bv-push-cambio'));
       setInfo({ ...info, registro, cervezas, promociones, activa: true });
       setMensaje('Avisos de este dispositivo guardados.');
       alGuardar?.();
     } catch (error) {
+      if (fase === 'interfaz') {
+        setMensaje('Avisos guardados. No se pudo cerrar el panel automáticamente.');
+        return;
+      }
       const brave = error.name === 'AbortError' && await navigator.brave?.isBrave?.().catch(() => false);
-      setMensaje(fase === 'servidor' ? 'No se pudo confirmar el cambio con Beervana. Volvé a intentarlo.'
+      setMensaje(fase === 'servidor' ? errorServidor(error)
         : fase === 'registro' ? 'No se pudo preparar el servicio del navegador. Revisá /beervana-push.js y volvé a intentar.'
         : brave ? 'Brave no pudo suscribirse. En Configuración buscá «mensajería push». Si querés usar el servicio de Google, activalo, reiniciá Brave y volvé a intentar. Los avisos dentro de la tienda siguen disponibles.'
         : error.name === 'AbortError' ? 'El navegador no pudo conectarse al servicio de notificaciones. Revisá la conexión o probá otro navegador.'

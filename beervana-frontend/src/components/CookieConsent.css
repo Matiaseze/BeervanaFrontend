@@ -1,0 +1,265 @@
+.bv-cookie-banner,
+.bv-cookie-dialog {
+  --ink: #342820;
+  --gold: #f0ad32;
+  --line: #d8c6ae;
+  background: #fff9ef;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 36px #21150d38;
+  border-radius: 18px;
+  font:
+    15px/1.4 Arial,
+    sans-serif;
+}
+.bv-cookie-banner {
+  position: fixed;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  margin: auto;
+  width: min(900px, calc(100% - 32px));
+  z-index: 1035;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  max-height: 52dvh;
+  overflow: auto;
+}
+.bv-cookie-symbol {
+  flex: none;
+  width: 44px;
+}
+.bv-cookie-copy {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+  flex: 1;
+}
+.bv-cookie-banner p,
+.bv-cookie-dialog p {
+  margin: 0;
+}
+.bv-cookie-banner a {
+  color: #68401b;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+.bv-cookie-banner h2,
+.bv-cookie-dialog h2,
+.bv-cookie-row strong,
+.bv-cookie-actions button,
+.bv-cookie-dialog .bv-cookie-save {
+  font:
+    400 26px/1.1 'Bebas Neue',
+    sans-serif;
+  letter-spacing: 0.015em;
+  margin: 0;
+  color: var(--ink);
+}
+.bv-cookie-actions {
+  display: flex;
+  gap: 9px;
+}
+.bv-cookie-banner button,
+.bv-cookie-save {
+  background: var(--gold);
+  padding: 10px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  min-height: 46px;
+  font-size: 20px;
+}
+.bv-cookie-actions .bv-cookie-outline {
+  background: none;
+  border-color: var(--ink);
+}
+.bv-cookie-actions button:hover,
+.bv-cookie-save:hover {
+  background: #ffc45f;
+}
+.bv-cookie-dialog {
+  padding: 22px 28px 26px;
+  width: min(510px, calc(100% - 28px));
+  max-height: 90dvh;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.bv-cookie-dialog::backdrop {
+  background: #170f0ac2;
+}
+body:has(.bv-cookie-dialog[open]) {
+  overflow: hidden;
+}
+.bv-cookie-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+}
+.bv-cookie-dialog header button {
+  width: 44px;
+  height: 44px;
+  background: none;
+  color: var(--ink);
+  border: 0;
+  border-radius: 50%;
+  margin-right: -8px;
+}
+.bv-cookie-dialog header button:hover {
+  background: #f1e5d1;
+}
+.bv-cookie-dialog h2 {
+  font-size: 34px;
+}
+.bv-cookie-row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 15px 0;
+  font-size: 14px;
+  color: #604a39;
+  margin: 0;
+}
+.bv-cookie-row strong {
+  display: block;
+  font-size: 22px;
+  margin-bottom: 3px;
+}
+.bv-cookie-row > svg {
+  color: var(--ink);
+  width: 22px;
+}
+div.bv-cookie-row > span {
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 62px;
+  text-align: center;
+}
+label.bv-cookie-row {
+  cursor: pointer;
+}
+.bv-cookie-row input {
+  appearance: none;
+  width: 48px;
+  height: 27px;
+  border-radius: 32px;
+  background: #726960;
+  margin: 0;
+  cursor: pointer;
+  padding: 3px;
+  border: 0;
+}
+.bv-cookie-row input::before {
+  content: '';
+  display: block;
+  width: 21px;
+  height: 21px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0004;
+}
+.bv-cookie-row input:checked {
+  background: var(--gold);
+}
+.bv-cookie-row input:checked::before {
+  transform: translateX(21px);
+  background: var(--ink);
+}
+.bv-cookie-dialog .bv-cookie-save {
+  font-size: 22px;
+  width: 100%;
+  margin-top: 10px;
+}
+:is(.bv-cookie-dialog, .bv-cookie-banner) :focus-visible,
+.beervana-navbar .bv-privacy-access:focus-visible {
+  outline: 3px solid #98601d;
+  outline-offset: 3px;
+}
+.beervana-navbar .bv-privacy-access:focus-visible {
+  outline-color: #f0ad32;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bv-cookie-dialog[open] {
+    animation: bv-dialog-in 0.18s ease-out;
+  }
+  .bv-cookie-row input::before {
+    transition: transform 0.18s;
+  }
+  @keyframes bv-dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+}
+@media (max-width: 800px) {
+  .bv-cookie-banner {
+    width: min(500px, calc(100% - 20px));
+    display: grid;
+    grid-template-columns: auto 1fr;
+    padding: 14px;
+    gap: 10px;
+    bottom: max(10px, env(safe-area-inset-bottom));
+    font-size: 14px;
+  }
+  .bv-cookie-copy {
+    padding-left: 10px;
+  }
+  .bv-cookie-symbol {
+    width: 32px;
+  }
+  .bv-cookie-actions {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr 1.27fr 1fr;
+    gap: 6px;
+  }
+  .bv-cookie-actions button {
+    padding: 6px 2px;
+    font-size: clamp(16px, 4.7vw, 20px);
+  }
+  .bv-cookie-dialog {
+    padding: 14px 18px 18px;
+  }
+  .bv-cookie-row {
+    gap: 9px;
+    padding: 12px 0;
+  }
+  .bv-cookie-dialog h2 {
+    font-size: 29px;
+  }
+}
+@media (forced-colors: active) {
+  .bv-cookie-row input {
+    appearance: auto;
+  }
+  .bv-cookie-row input::before {
+    display: none;
+  }
+}
+.bv-history {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem auto;
+}
+.bv-history button,
+.bv-history a {
+  border: 1px solid #715136;
+  border-radius: 16px;
+  background: #fffaf2;
+  padding: 8px 12px;
+  color: #342820;
+  overflow-wrap: anywhere;
+}
+.bv-history button:hover,
+.bv-history a:hover {
+  background: #ffe4ac;
+}

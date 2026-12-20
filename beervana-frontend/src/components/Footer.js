@@ -23,6 +23,7 @@ function Footer() {
       <div className="footer-links">
         <Link to="/terminos-y-condiciones">Términos y Condiciones</Link>
         <a href="https://www.privacypolicies.com/live/840b84b9-7fda-428b-b041-0e45ce994df9" target="_blank" rel="noreferrer">Política de Privacidad</a>
+        <Link to="/politica-de-cookies">Política de cookies</Link>
         <Link to="/sobre-nosotros">Información oficial de la compañía</Link>
       </div>
 

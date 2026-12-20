@@ -1,3 +1,4 @@
+import {remember} from '../utils/consent';
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { ArrowLeft, ShoppingCart } from 'react-feather';
@@ -32,6 +33,8 @@ export default function ProductDetail() {
       signal: controller.signal
     }).then(res => {
       if (!res.data?.id) throw new Error('Respuesta inválida');
+      if (controller.signal.aborted) return;
+      remember('products',String(res.data.id));
       setProduct(res.data);
     }).catch(err => {
       if (!controller.signal.aborted) setError(err.response?.status === 404 ? 'Esta cerveza no está en el catálogo.' : 'No pudimos cargar esta cerveza. Intentá nuevamente.');

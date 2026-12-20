@@ -1,3 +1,4 @@
+import {useConsent} from '../utils/consent';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, Settings, ArrowLeft, X, FileText, ShoppingBag } from 'react-feather';
@@ -29,9 +30,10 @@ export default function CampanitaPagos({ alAbrirFactura }) {
   const dialogo = useRef(null);
   const consulta = useRef(null);
 
+  const choice = useConsent();
   useEffect(() => {
-    if (!localStorage.getItem('bv-invitacion-avisos')) setInvitacion(true);
-  }, []);
+    setInvitacion(Boolean(choice && !localStorage.getItem('bv-invitacion-avisos')));
+  }, [choice]);
 
   useEffect(() => {
     if (invitacion && dialogo.current && !dialogo.current.open) dialogo.current.showModal();

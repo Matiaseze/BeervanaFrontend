@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import BootstrapNavbar from 'react-bootstrap/Navbar';
 import './Navigation.css';
-import CampanitaPagos from './CampanitaPagos';
+
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import logo from '../logo';
 import { ShoppingCart, Package, LogOut, User } from 'react-feather';
@@ -82,7 +82,7 @@ function Navbar() {
           <div className={`beervana-nav-actions${isAuthenticated || !enLogin ? ' bv-nav-compacta' : ''}`}>
             {isAuthenticated ? (
               <>
-                {user?.token && <CampanitaPagos key={user.token} alAbrirFactura={closeMenu} />}
+                {user?.token && <Suspense fallback={null}><CampanitaPagos key={user.token} alAbrirFactura={closeMenu} /></Suspense>}
                 <Link onClick={closeMenu} to="/cart" data-tooltip="Ver carrito" className="btn btn-outline-light d-flex align-items-center gap-2"
                   aria-label={`Carrito: ${itemCount} productos`}>
                   <ShoppingCart size={18} aria-hidden="true" />
@@ -149,3 +149,4 @@ function Navbar() {
 }
 
 export default Navbar;
+const CampanitaPagos = lazy(() => import('./CampanitaPagos'));

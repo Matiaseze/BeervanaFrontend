@@ -1,3 +1,5 @@
+import {historyData, remember} from '../utils/consent';
+import History from './History';
 import PushRecientes from './PushRecientes';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -14,6 +16,22 @@ export default function ProductList() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [params, setParams] = useSearchParams();
+  const restored = React.useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    const saved = historyData().filters;
+    if (!params.toString() && saved) setParams(saved.value, { replace: true });
+  }, [params,setParams]);
+  function change(next, config) {
+    const saved = new URLSearchParams(next);
+    ['q','pagina','promocion'].forEach(k => saved.delete(k));
+    for (const key of Array.from(saved.keys())) {
+      if (!['orden','marca','estilo','min','max','envase','alcohol'].includes(key)) saved.delete(key);
+    }
+    remember('filters',saved.toString());
+    setParams(next, config);
+  }
   const [open, setOpen] = useState(false);
   const [resetVersion, setResetVersion] = useState(0);
   const {
@@ -46,7 +64,7 @@ export default function ProductList() {
     const next = new URLSearchParams(params);
     next.delete('pagina');
     value ? next.set(key, value) : next.delete(key);
-    setParams(next, {
+    change(next, {
       replace: key === 'q'
     });
   };
@@ -58,7 +76,7 @@ export default function ProductList() {
     const next = new URLSearchParams(params);
     next.append(key, value);
     next.delete('pagina');
-    setParams(next);
+    change(next);
   };
   const setPriceRange = (min, max) => {
     const next = new URLSearchParams(params);
@@ -67,13 +85,13 @@ export default function ProductList() {
       if (value === '') next.delete(key);
       else next.set(key, value);
     }
-    setParams(next);
+    change(next);
   };
   const clearFilters = () => {
     const next = new URLSearchParams(params);
     ['marca', 'estilo', 'min', 'max', 'envase', 'alcohol', 'promocion', 'pagina'].forEach(key => next.delete(key));
     setResetVersion(version => version + 1);
-    setParams(next);
+    change(next);
   };
   const labels = {
     q: 'Búsqueda',
@@ -89,7 +107,7 @@ export default function ProductList() {
     next.delete(key);
     values.filter(v => v !== value).forEach(v => next.append(key, v));
     next.delete('pagina');
-    setParams(next);
+    change(next);
   };
   const chipLabel = (key, value) => key === 'promocion' ? 'Promoción' : key === 'marca' ? brands.find(b => String(b.id) === value)?.nombre || 'Marca' : key === 'estilo' ? styles.find(s => String(s.id) === value)?.nombre || 'Estilo' : `${labels[key] || key}: ${value}${key === 'alcohol' ? '%' : ''}`;
   const count = chips.filter(([key]) => key !== 'q').length;
@@ -102,6 +120,7 @@ export default function ProductList() {
      <label className="bv-search"><Search size={20} aria-hidden="true" /><span className="visually-hidden">Buscar cerveza, marca o estilo</span><input type="search" placeholder="Buscar cerveza o marca" value={params.get('q') || ''} onChange={e => update('q', e.target.value)} /></label>
      <label className="bv-sort"><span className="visually-hidden">Ordenar productos</span><select value={params.get('orden') || 'nombre'} onChange={e => update('orden', e.target.value)}><option value="nombre">Nombre A–Z</option><option value="precio-asc">Menor precio</option><option value="precio-desc">Mayor precio</option></select></label>
     </div>
+    <History products={products} search={params.get('q') || ''} choose={q => update('q',q)} />
    </section>
    <aside className="bv-filter-panel" aria-label="Filtros del catálogo">
     <button type="button" className="bv-outline bv-filter-trigger" aria-controls="catalog-filters" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -114,8 +133,8 @@ export default function ProductList() {
       <button type="button" className="bv-filter-clear" onClick={clearFilters}>Limpiar filtros</button>
      </div>
      <FilterOptions label="Estilo" options={styles} selected={params.getAll('estilo')} onToggle={id => toggle('estilo', id)} />
-     <FilterOptions key={resetVersion} label="Marca" options={brands} selected={params.getAll('marca')} onToggle={id => toggle('marca', id)} searchable />
-     <PriceFilter key={resetVersion} min={params.get('min') || ''} max={params.get('max') || ''} onCommit={setPriceRange} />
+     <FilterOptions key={`marca-${resetVersion}`} label="Marca" options={brands} selected={params.getAll('marca')} onToggle={id => toggle('marca', id)} searchable />
+     <PriceFilter key={`precio-${resetVersion}`} min={params.get('min') || ''} max={params.get('max') || ''} onCommit={setPriceRange} />
      <details className="bv-more-filters">
       <summary>Más filtros <span>Envase y alcohol</span><ChevronDown size={18} aria-hidden="true" /></summary>
       <label>Envase<select value={params.get('envase') || ''} onChange={e => update('envase', e.target.value)}><option value="">Todos</option>{packages.map(value => <option key={value}>{value}</option>)}</select></label>
@@ -130,7 +149,7 @@ export default function ProductList() {
      <div className="bv-active-filters">{chips.map(([key, value]) => <button type="button" key={`${key}-${value}`} onClick={() => remove(key, value)} aria-label={`Quitar ${chipLabel(key, value)}`}>{chipLabel(key, value)} <X size={14} aria-hidden="true" /></button>)}</div>
      <span className="bv-count" role="status">{loading ? 'Cargando…' : !error && `${filtered.length} ${filtered.length === 1 ? 'cerveza' : 'cervezas'}`}</span>
     </div>
-   {loading ? <div className="bv-product-grid" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <article className="bv-product-card bv-card-esqueleto" key={i}><div className="bv-product-photo" /><div className="bv-product-body"><span /><span /><span /></div></article>)}</div> : error ? <div className="bv-message" role="alert"><p>{error}</p><button className="bv-primary" onClick={() => setAttempt(n => n + 1)}>Reintentar</button></div> : !filtered.length ? <div className="bv-message"><h2>No encontramos cervezas con esos filtros.</h2><button className="bv-outline" onClick={() => setParams({})}>Ver todas</button></div> : <>
+   {loading ? <div className="bv-product-grid" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <article className="bv-product-card bv-card-esqueleto" key={i}><div className="bv-product-photo" /><div className="bv-product-body"><span /><span /><span /></div></article>)}</div> : error ? <div className="bv-message" role="alert"><p>{error}</p><button className="bv-primary" onClick={() => setAttempt(n => n + 1)}>Reintentar</button></div> : !filtered.length ? <div className="bv-message"><h2>No encontramos cervezas con esos filtros.</h2><button className="bv-outline" onClick={() => change(new URLSearchParams())}>Ver todas</button></div> : <>
     <div className="bv-product-grid">{filtered.slice((page - 1) * 12, page * 12).map((product, indice) => {
               const remaining = Math.max(0, disponible(product) - (cartItems.find(i => i.id === product.id)?.cantidad || 0));
               const target = `/productos/${product.id}`;
