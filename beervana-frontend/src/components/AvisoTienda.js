@@ -1,3 +1,4 @@
+import {allowed} from '../utils/consent';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
@@ -8,6 +9,7 @@ import './AvisoTienda.css';
 const memoria = new Set();
 function reclamar(clave) {
   if (memoria.has(clave)) return false;
+  if (!allowed('alerts')) { memoria.add(clave); return true; }
   try {
     const llave = clave.split('|')[0];
     const vistos = JSON.parse(localStorage.getItem(llave) || '[]');

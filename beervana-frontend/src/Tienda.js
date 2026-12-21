@@ -1,3 +1,4 @@
+import Traffic from './components/Traffic';
 /* La tienda entera: router, contextos, barra de navegación y pantallas.
  *
  * Vive separada de App.js para que no forme parte de la carga inicial. Quien
@@ -20,6 +21,8 @@ import ProtectedRoute from './ProtectedRoute';
 import AvisoCarrito from './components/AvisoCarrito';
 import Cargando from './components/Cargando';
 import Navbar from './components/Navbar';
+import CookieConsent from './components/CookieConsent';
+const CookiePolicy = lazy(() => import('./components/CookiePolicy'));
 
 /* Cada pantalla viaja en su propio archivo y se baja al entrar a su ruta. */
 const Home = lazy(() => import('./components/Home'));
@@ -62,6 +65,7 @@ export default function Tienda() {
   return (
     <Router>
       <EnlacePush />
+      <Traffic />
       {/* CartProvider va por fuera AuthProvider usa useCart() en su logout,
           así que necesita tener el contexto de carrito por encima. */}
       <CartProvider>
@@ -76,6 +80,7 @@ export default function Tienda() {
               <Route path="/login" element={<Login />} />
               <Route path="/registro" element={<Registro />} />
               <Route path="/terminos-y-condiciones" element={<Terminos />} />
+              <Route path="/politica-de-cookies" element={<CookiePolicy />} />
               <Route path="/sobre-nosotros" element={<SobreNosotros />} />
               <Route path="/pago" element={
                 <ProtectedRoute>
@@ -106,6 +111,7 @@ export default function Tienda() {
             </Routes>
           </Suspense>
           <AvisoCarrito />
+          <CookieConsent />
           <ToastContainer position="top-right" limit={1} pauseOnHover pauseOnFocusLoss autoClose={4500} toastClassName="bv-toast" />
         </AuthProvider>
       </CartProvider>

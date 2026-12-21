@@ -11,12 +11,18 @@ self.addEventListener('push', event => {
 });
 
 // Solo enlaces comerciales públicos. No se almacenan facturas ni datos de sesión.
+async function permiteHistorial() {
+  const permiso = await caches.match('/__bv_permiso', {cacheName:'bv-permiso'});
+  return permiso && Number(await permiso.text()) > Date.now();
+}
 async function guardarAviso(aviso, ruta, tipo) {
+  if (!await permiteHistorial()) return;
   const cache = await caches.open('bv-comerciales-v1');
   const fecha = Date.now();
   const titulo = tipo === 'cerveza' ? aviso.texto || aviso.titulo : aviso.titulo;
   const clave = self.location.origin + '/__bv_avisos/' + encodeURIComponent(aviso.id);
   await cache.put(clave, new Response(JSON.stringify({ titulo, ruta, fecha, hasta: fecha + 86400000 })));
+  if (!await permiteHistorial()) { await caches.delete('bv-comerciales-v1'); return; }
   const refs = await cache.keys();
   for (const ref of refs) {
     const item = await cache.match(ref);
