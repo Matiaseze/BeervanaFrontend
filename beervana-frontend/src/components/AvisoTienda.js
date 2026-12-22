@@ -24,57 +24,25 @@ export default function AvisoTienda({ datos, pausa }) {
   const { pathname, search } = useLocation();
   const [activo, setActivo] = useState(null);
   const [visible, setVisible] = useState(!document.hidden && document.hasFocus());
-  const [canal, setCanal] = useState(null);
   const [revision, setRevision] = useState(0);
+  const solicitud = useRef(null);
+  const resueltos = useRef(new Set());
+  const montado = useRef(false);
   const [saliendo, setSaliendo] = useState(null);
   const interrumpido = useRef(null);
-  const claves = (datos?.novedades || []).map(a =>
-    (a.tipo === 'cervezas' ? 'cerveza:' : 'promocion:') + a.id).join(',');
-  const lote = datos?.cuenta + '|' + claves + '|' + revision;
-
   useEffect(() => {
+    montado.current = true;
     const enfocar = () => setVisible(!document.hidden && document.hasFocus());
-    const revisar = () => setRevision(n => n + 1);
     document.addEventListener('visibilitychange', enfocar);
     window.addEventListener('focus', enfocar);
     window.addEventListener('blur', enfocar);
-    window.addEventListener('bv-push-cambio', revisar);
     return () => {
+      montado.current = false;
       document.removeEventListener('visibilitychange', enfocar);
       window.removeEventListener('focus', enfocar);
       window.removeEventListener('blur', enfocar);
-      window.removeEventListener('bv-push-cambio', revisar);
     };
   }, []);
-
-  useEffect(() => {
-    if (!visible || !claves) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    let retry;
-    async function elegir() {
-      try {
-        // Un permiso denegado no debe bloquear los avisos dentro de la tienda.
-        const reg = window.Notification?.permission === 'granted'
-          ? await navigator.serviceWorker?.getRegistration('/') : null;
-        const sub = await reg?.pushManager.getSubscription();
-        if (signal.aborted || document.hidden || !document.hasFocus()) return;
-        let externas = [];
-        if (sub && window.Notification?.permission === 'granted') {
-          const r = await api.post('/push/estado', {
-            endpoint: sub.endpoint, en_tienda: claves.split(',')
-          }, { signal, timeout: 8000 });
-          if (!Array.isArray(r.data.externas)) return;
-          externas = r.data.externas;
-        }
-        if (!signal.aborted) setCanal({ lote, externas });
-      } catch {
-        if (!signal.aborted) retry = window.setTimeout(elegir, 10000);
-      }
-    }
-    elegir();
-    return () => { controller.abort(); window.clearTimeout(retry); };
-  }, [visible, lote, claves]);
 
   useEffect(() => {
     if (!datos?.cuenta || !visible || pausa) return;
@@ -83,38 +51,69 @@ export default function AvisoTienda({ datos, pausa }) {
       tipo: 'pagos', id: a.id, titulo: 'Pago acreditado', texto: 'Pedido ' + a.codigo + ' · Tu factura ya está disponible.',
       ruta: '/facturas/' + a.factura_id, accion: 'Ver factura'
     }));
-    if (canal?.lote === lote) {
-      for (const a of datos.novedades || []) {
-        const clave = (a.tipo === 'cervezas' ? 'cerveza:' : 'promocion:') + a.id;
-        if (canal.externas.includes(clave) || !datos.preferencias['toast_' + a.tipo] || a.hasta <= datos.ahora) continue;
+    if (datos.novedades?.length) {
+      for (const a of datos.novedades) {
+        if (!a.reciente || !datos.preferencias['toast_' + a.tipo] || a.hasta <= datos.ahora) continue;
         const promo = a.tipo === 'promociones';
         if (!promo && pathname === '/productos/' + a.id) continue;
         if (promo && new URLSearchParams(search).get('promocion') === String(a.id)) continue;
-        lista.push({ ...a, titulo: promo ? 'Nueva promoción' : 'Nueva cerveza',
+        const renovada = promo && a.periodo > 1;
+        lista.push({ ...a,
+          titulo: !promo ? '¡Nueva cerveza en Beervana!' : renovada ? '¡Volvió esta promoción!' : 'Nueva promoción',
+          detalle: !promo ? '¡Descubrí nuestra nueva incorporación!' : renovada
+            ? '¡Tenés otra oportunidad para aprovecharla!' : '¡Descubrí las cervezas incluidas!',
           ruta: promo ? '/productos?promocion=' + a.id : '/productos/' + a.id,
-          accion: promo ? 'Ver oferta' : 'Ver cerveza' });
+          accion: promo ? 'Ver promoción' : 'Ver cerveza' });
       }
     }
-    if (activo && activo.tipo !== 'pagos' && claves && canal?.lote !== lote && !pendientes.length) return;
-    if (activo && !lista.some(a => a.tipo === activo.tipo && a.id === activo.id)) {
+    if (activo && !lista.some(a => a.tipo === activo.tipo && a.id === activo.id && a.clave === activo.clave)) {
       setActivo(null);
       return;
     }
     if (activo?.tipo === 'pagos') return;
     for (const a of lista) {
       if (activo && a.tipo !== 'pagos') break;
-      if (a.tipo !== 'pagos' && interrumpido.current?.tipo === a.tipo && interrumpido.current.id === a.id) {
+      if (a.tipo !== 'pagos' && interrumpido.current?.tipo === a.tipo && interrumpido.current.clave === a.clave) {
         interrumpido.current = null;
         setActivo(a);
         break;
       }
-      if (reclamar('bv-vistos-' + datos.cuenta + '|' + a.tipo + '-' + a.id)) {
+      const claveVista = 'bv-vistos-' + datos.cuenta + '|' + a.tipo + '-' + a.id +
+        (a.periodo > 1 ? '-' + a.periodo : '');
+      if (a.tipo === 'pagos') {
+        if (!reclamar(claveVista)) continue;
         if (activo && saliendo !== activo) interrumpido.current = activo;
         setActivo(a);
         break;
       }
+      if (a.avisada || resueltos.current.has(a.clave) || memoria.has(claveVista)) continue;
+      if (solicitud.current) return;
+      if (allowed('alerts')) {
+        try {
+          const vistos = JSON.parse(localStorage.getItem('bv-vistos-' + datos.cuenta) || '[]');
+          if (vistos.includes(claveVista)) continue;
+        } catch { /* El servidor también controla duplicados. */ }
+      }
+      // Reservar solo el aviso que cabe en pantalla, nunca el lote completo.
+      solicitud.current = a.clave;
+      api.patch('/avisos-de-pago/novedades', { accion: 'toast', claves: [a.clave] }, { timeout: 8000 })
+        .then(({data}) => {
+          solicitud.current = null;
+          if (!montado.current) return;
+          resueltos.current.add(a.clave);
+          if (data.mostrar) {
+            reclamar(claveVista);
+            setActivo(actual => {
+              if (!actual) return a;
+              interrumpido.current = a;
+              return actual;
+            });
+          } else setRevision(n => n + 1);
+        })
+        .catch(() => { solicitud.current = null; });
+      break;
     }
-  }, [datos, visible, pausa, canal, lote, claves, activo, pathname, search, saliendo]);
+  }, [datos, visible, pausa, revision, activo, pathname, search, saliendo]);
 
   if (!activo) return null;
   const Icono = activo.tipo === 'pagos' ? CheckCircle : activo.tipo === 'promociones' ? Tag : ShoppingBag;
@@ -123,7 +122,7 @@ export default function AvisoTienda({ datos, pausa }) {
   return createPortal(<aside key={activo.tipo + activo.id}
     className={'bv-tarjeta-aviso bv-aviso-animado' + (salir ? ' bv-aviso-sale' : '')}
     data-pausa={pausa || !visible} aria-label={activo.titulo}
-    style={{ '--bv-tiempo': activo.tipo === 'pagos' ? '15s' : '12s' }}
+    style={{ '--bv-tiempo': activo.tipo === 'pagos' ? '15s' : '60s' }}
     onAnimationEnd={e => {
       if (e.target === e.currentTarget && e.animationName === 'bv-salir') {
         setActivo(null);
@@ -131,7 +130,8 @@ export default function AvisoTienda({ datos, pausa }) {
       }
     }}>
     <span><Icono size={23} aria-hidden="true" /></span>
-    <div><div role="status"><strong>{activo.titulo}</strong><p>{activo.texto}</p></div>
+    <div><div role="status"><strong>{activo.titulo}</strong><p>{activo.texto}</p>
+      {activo.detalle && <p>{activo.detalle}</p>}</div>
     <Link to={activo.ruta} onClick={cerrar}>{activo.accion} →</Link></div>
     <button type="button" aria-label="Cerrar aviso" onClick={cerrar}><X size={19} /></button>
     <i className="bv-reloj" aria-hidden="true" onAnimationEnd={cerrar} />

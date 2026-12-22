@@ -36,7 +36,7 @@ function Campana({ inicial, refrescar }) {
       <small>Los pedidos y pagos quedan en la campanita. Los pagos nuevos también se muestran en pantalla.</small>
       <label><ShoppingBag size={19} />Pedidos realizados<input type="checkbox" checked={prefs.pedidos} onChange={() => cambiar('pedidos')} /></label>
       <label><FileText size={19} />Pagos y facturas<input type="checkbox" checked={prefs.pagos} onChange={() => cambiar('pagos')} /></label>
-      <small className="mt-3">Mientras usás la tienda, las novedades aparecen en pantalla durante un minuto. Desmarcá las que no quieras ver.</small>
+      <small className="mt-3">Elegí qué novedades querés ver. Si también activás push, priorizamos el aviso dentro de la tienda mientras navegás. Las novedades quedan en la campanita.</small>
       <label><Bell size={19} />Nuevas cervezas en la tienda<input type="checkbox" checked={!!prefs.toast_cervezas} onChange={() => cambiar('toast_cervezas')} /></label>
       <label><Tag size={19} />Ofertas en la tienda<input type="checkbox" checked={!!prefs.toast_promociones} onChange={() => cambiar('toast_promociones')} /></label>
       <button type="submit" className="bv-avisos-primario" disabled={!cambios || ocupado}>{ocupado ? 'Guardando…' : 'Guardar dentro de Beervana'}</button>

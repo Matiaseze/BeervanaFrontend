@@ -45,6 +45,12 @@ export default function AgeGate({ children }) {
     if (!confirmed) heading.current?.focus();
   }, [confirmed, denied]);
 
+  useEffect(() => {
+    if (confirmed || denied) return;
+    // La tienda todavía no se ejecuta. Si la precarga falla se carga al confirmar.
+    import('../precargaTienda').catch(() => {});
+  }, [confirmed, denied]);
+
   function confirmAge() {
     try {
       sessionStorage.setItem(STORAGE_KEY, 'yes');

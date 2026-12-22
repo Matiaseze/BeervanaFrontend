@@ -10,6 +10,7 @@ export const crearPedido = (items, metodoEntrega, medioPago) =>
   });
 
 export const listarPedidos = () => api.get('/pedidos');
+export const listarPendientes = () => api.get('/pedidos', { params: { solo_pendientes: 1 } });
 
 // Se direccionan por código y no por id: el id es secuencial y se puede
 // recorrer a mano desde la barra del navegador.

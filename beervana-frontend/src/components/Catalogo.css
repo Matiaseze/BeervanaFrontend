@@ -816,3 +816,11 @@
     animation:bv-esqueleto 1.3s ease-in-out infinite;
   }
 }
+
+.bv-precios {min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.bv-precio-anterior {display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;color:#64584d;font:1rem/1.4 Arial,sans-serif}
+.bv-rebaja {background:#ffe3a0;color:#462805;font-weight:700;padding:2px 7px;border-radius:6px;white-space:nowrap}
+.bv-card-bottom .bv-precios strong {font-size:1.35rem;color:#422714}
+.bv-detail-content .bv-precio-anterior {font-size:1.13rem}
+.bv-precios .bv-detail-price {margin:0}
+.bv-card-bottom .bv-cart-button {align-self:flex-end}

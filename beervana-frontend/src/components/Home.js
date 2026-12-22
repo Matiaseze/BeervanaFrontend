@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronRight, MapPin, Package, Pause, Play, Plus, Truck, ShoppingBag } from 'react-feather';
 import { useCart } from '../CartContext';
 import useHomeSelection from '../hooks/useHomeSelection';
+import useEnPantalla from '../hooks/useEnPantalla';
 import useMedia from '../hooks/useMedia';
 import OffersCarousel from './OffersCarousel';
 import ProductImage from './ProductImage';
@@ -72,11 +73,41 @@ function BotonDestacado({ nombre, cantidad, agotado, agregar, reducedMotion }) {
   );
 }
 
-export default function Home() {
-  const { addToCart, cartItems } = useCart();
-  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
+const Portada = React.memo(function Portada({ reducedMotion }) {
+  const [seccion, visible] = useEnPantalla();
+  // Dar prioridad a la imagen principal sin bloquear la navegación manual.
+  const [listo, setListo] = useState(false);
+  const habilitarFotos = useCallback(() => setListo(true), []);
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroFocused, setHeroFocused] = useState(false);
+  return (
+        <section ref={seccion} className="bv-home-hero" aria-label="Bienvenida" onFocusCapture={() => setHeroFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setHeroFocused(false); }}>
+          <Carousel onSelect={habilitarFotos} interval={!listo || !visible || reducedMotion || heroPaused || heroFocused ? null : 4500} pause="hover" touch slide={!reducedMotion} prevLabel="Anterior" nextLabel="Siguiente">
+            {slides.map((slide, index) => <Carousel.Item key={slide.title}>{(index === 0 || listo) && <img
+                onLoad={index === 0 ? habilitarFotos : undefined}
+                onError={index === 0 ? habilitarFotos : undefined}
+                src={slide.image}
+                srcSet={`${slide.mobile} 768w, ${slide.image} ${slide.width}w`}
+                sizes="100vw"
+                className="bv-home-hero-image"
+                alt="" decoding="async"
+                fetchPriority={index === 0 ? 'high' : 'low'}
+                loading={index === 0 ? 'eager' : 'lazy'}
+              />}<Carousel.Caption><h1>{slide.title}</h1><p>{slide.text}</p><Link to="/productos" className="bv-home-button">Explorar cervezas <ArrowRight size={18} /></Link></Carousel.Caption></Carousel.Item>)}
+          </Carousel>
+          {!reducedMotion && <button type="button" className="bv-home-hero-pause" aria-label={heroPaused ? 'Reanudar presentación' : 'Pausar presentación'} aria-pressed={heroPaused} onClick={() => setHeroPaused(value => !value)}>{heroPaused ? <Play size={17} /> : <Pause size={17} />}</button>}
+        </section>
+  );
+});
+
+export default function Home() {
+  const { addToCart, cartItems } = useCart();
+  return <Inicio addToCart={addToCart} cartItems={cartItems} />;
+}
+
+// Las consultas del contador y del costo de envío no cambian el contenido del inicio.
+const Inicio = React.memo(function Inicio({ addToCart, cartItems }) {
+  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
   const {data,offers,loading,error,retry} = useHomeSelection();
   const cantidadEnCarrito = useCallback(product => cartItems.find(item => item.id === Number(product.id))?.cantidad ?? 0, [cartItems]);
   const remaining = product => Math.max(0, disponible(product) - cantidadEnCarrito(product));
@@ -85,20 +116,7 @@ export default function Home() {
   return (
     <>
       <main className="bv-home-v2">
-        <section className="bv-home-hero" aria-label="Bienvenida" onFocusCapture={() => setHeroFocused(true)} onBlurCapture={e => { if (!e.currentTarget.contains(e.relatedTarget)) setHeroFocused(false); }}>
-          <Carousel interval={reducedMotion || heroPaused || heroFocused ? null : 4500} pause="hover" touch slide={!reducedMotion} prevLabel="Anterior" nextLabel="Siguiente">
-            {slides.map((slide, index) => <Carousel.Item key={slide.title}><img
-                src={slide.image}
-                srcSet={`${slide.mobile} 768w, ${slide.image} ${slide.width}w`}
-                sizes="100vw"
-                className="bv-home-hero-image"
-                alt=""
-                fetchPriority={index === 0 ? 'high' : 'low'}
-                loading={index === 0 ? 'eager' : 'lazy'}
-              /><Carousel.Caption><h1>{slide.title}</h1><p>{slide.text}</p><Link to="/productos" className="bv-home-button">Explorar cervezas <ArrowRight size={18} /></Link></Carousel.Caption></Carousel.Item>)}
-          </Carousel>
-          {!reducedMotion && <button type="button" className="bv-home-hero-pause" aria-label={heroPaused ? 'Reanudar presentación' : 'Pausar presentación'} aria-pressed={heroPaused} onClick={() => setHeroPaused(value => !value)}>{heroPaused ? <Play size={17} /> : <Pause size={17} />}</button>}
-        </section>
+        <Portada reducedMotion={reducedMotion} />
         <div className="bv-home-content">
           {loading && <p className="bv-home-feedback bv-home-loading" role="status">Buscando tus próximas favoritas…</p>}
           {error && <div className="bv-home-feedback" role="status"><p>No pudimos actualizar la selección de cervezas.</p><button type="button" className="bv-home-button" onClick={retry}>Reintentar</button></div>}
@@ -133,4 +151,4 @@ export default function Home() {
       {!loading && <Footer />}
     </>
   );
-}
+});

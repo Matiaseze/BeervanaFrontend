@@ -53,22 +53,9 @@ function cleanup() {
   if (window.caches)
     sync = sync
       .then(async () => {
-        if (!allowed('alerts')) {
-          await window.caches.delete('bv-permiso');
-          await window.caches.delete(cache);
-          return;
-        }
-        const c = await window.caches.open('bv-permiso');
-        if (allowed('alerts'))
-          await c.put('/__bv_permiso', new Response(String(current.until)));
-        if (await window.caches.has(cache)) {
-          const recent = await window.caches.open(cache);
-          for (const key of await recent.keys()) {
-            const data = await recent.match(key);
-            if (data && !((await data.json()).hasta > Date.now()))
-              await recent.delete(key);
-          }
-        }
+        // Retirar el historial antiguo compartido entre cuentas del navegador.
+        await window.caches.delete('bv-permiso');
+        await window.caches.delete(cache);
       })
       .catch(() => {});
 }

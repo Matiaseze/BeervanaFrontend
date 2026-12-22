@@ -22,7 +22,7 @@ const options = [
     'alerts',
     Bell,
     'Historial de avisos',
-    'Ver novedades por 24 horas y recordar qué avisos ya viste. El permiso push es independiente.',
+    'Recordar qué avisos ya viste en este navegador. El permiso push es independiente.',
   ],
   [
     'analytics',
