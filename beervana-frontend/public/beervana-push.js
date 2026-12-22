@@ -4,33 +4,11 @@ self.addEventListener('push', event => {
   const partes = /^(cerveza|promocion):([0-9]+)$/.exec(aviso?.id);
   if (!partes || !aviso.titulo) return;
   const ruta = partes[1] === 'cerveza' ? '/productos/' + partes[2] : '/productos?promocion=' + partes[2];
-  event.waitUntil(Promise.all([self.registration.showNotification(aviso.titulo, {
-    body: aviso.texto, icon: '/beervana-192.png', tag: aviso.id,
+  event.waitUntil(self.registration.showNotification(aviso.titulo, {
+    body: aviso.texto, icon: '/beervana-192.png', tag: aviso.evento || aviso.id,
     requireInteraction: true, data: { ruta }
-  }), guardarAviso(aviso, ruta, partes[1]).catch(() => {})]));
+  }));
 });
-
-// Solo enlaces comerciales públicos. No se almacenan facturas ni datos de sesión.
-async function permiteHistorial() {
-  const permiso = await caches.match('/__bv_permiso', {cacheName:'bv-permiso'});
-  return permiso && Number(await permiso.text()) > Date.now();
-}
-async function guardarAviso(aviso, ruta, tipo) {
-  if (!await permiteHistorial()) return;
-  const cache = await caches.open('bv-comerciales-v1');
-  const fecha = Date.now();
-  const titulo = tipo === 'cerveza' ? aviso.texto || aviso.titulo : aviso.titulo;
-  const clave = self.location.origin + '/__bv_avisos/' + encodeURIComponent(aviso.id);
-  await cache.put(clave, new Response(JSON.stringify({ titulo, ruta, fecha, hasta: fecha + 86400000 })));
-  if (!await permiteHistorial()) { await caches.delete('bv-comerciales-v1'); return; }
-  const refs = await cache.keys();
-  for (const ref of refs) {
-    const item = await cache.match(ref);
-    if (item && (await item.json()).hasta <= Date.now()) await cache.delete(ref);
-  }
-  const ventanas = await self.clients.matchAll({type: 'window', includeUncontrolled: true});
-  ventanas.forEach(v => v.postMessage({tipo:'bv-recientes'}));
-}
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();

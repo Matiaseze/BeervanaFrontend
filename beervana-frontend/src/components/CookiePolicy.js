@@ -49,7 +49,7 @@ export default function CookiePolicy() {
                 Guardamos filtros y orden, hasta 10 búsquedas y 15 productos vistos durante 30 días. Si compartís el navegador, otras personas podrían verlos. Podés borrar los historiales desde el catálogo.
               </PolicyRow>
               <PolicyRow optional icon={Bell} title="Avisos">
-                Guardamos enlaces a novedades por 24 horas y hasta 200 identificadores de avisos vistos por cuenta mientras esté vigente el permiso. Las notificaciones push se configuran por separado.
+                Las promociones se muestran durante su vigencia y las cervezas nuevas durante 48 horas. Guardamos hasta 200 identificadores de avisos vistos por cuenta mientras esté vigente el permiso. Las notificaciones push se configuran por separado.
               </PolicyRow>
               <PolicyRow optional icon={BarChart2} title="Tráfico">
                 Contamos vistas de inicio, catálogo y fichas por día. El mensaje no incluye el texto de búsqueda, la cuenta ni el producto. Los totales ya sumados permanecen al retirar el permiso. Como en cualquier conexión, el servidor recibe datos técnicos de red.

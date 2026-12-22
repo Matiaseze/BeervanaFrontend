@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { sincronizarCarrito, verCarrito, obtenerCostoEnvio } from './services/carrito';
-import { crearPedido, listarPedidos } from './services/pedidos';
+import { crearPedido, listarPendientes } from './services/pedidos';
 import api from './services/api';
 import { precioVigente, disponible } from './utils/catalogo';
 import { GUEST_CART, CART_OWNER, MERGE_PLAN, leerJSON, leerInvitado, aPayload, combinarCarritos } from './utils/carritoInvitado';
@@ -50,8 +50,14 @@ export const CartProvider = ({ children }) => {
     const token = localStorage.getItem('token');
     if (!token) { setPedidosPendientes([]); return; }
     try {
-      const res = await listarPedidos();
-      if (consulta === consultaPedidos.current && token === localStorage.getItem('token')) setPedidosPendientes(res.data.filter(p => ['pendiente','confirmado'].includes(p.estado)));
+      const res = await listarPendientes();
+      if (consulta !== consultaPedidos.current || token !== localStorage.getItem('token')) return;
+      // También funciona si el servidor anterior todavía devuelve el historial.
+      const activos = res.data.filter(p => ['pendiente', 'confirmado'].includes(p.estado))
+        .map(({ id, estado }) => ({ id, estado }));
+      setPedidosPendientes(prev => prev.length === activos.length &&
+        prev.every((p, i) => p.id === activos[i].id && p.estado === activos[i].estado)
+        ? prev : activos);
     } catch (err) { console.error('No se pudieron consultar los pedidos:', err); }
   }, []);
   const escribirServidor = useCallback(async (items, base = revision.current) => {
@@ -219,7 +225,7 @@ export const CartProvider = ({ children }) => {
 
   const bloqueado = !cartCargado || sincronizando || !!errorCarrito;
   const setCartItems = value => { if (!bloqueado) aplicarItems(value); };
-  const addToCart = (producto, cantidad = 1) => {
+  const addToCart = useCallback((producto, cantidad = 1) => {
     if (bloqueado) { toast.info('Esperá a que termine de cargar o sincronizar tu carrito.'); return; }
     const id = Number(producto.id);
     const anterior = itemsRef.current.find(p => p.id === id);
@@ -230,7 +236,7 @@ export const CartProvider = ({ children }) => {
     aplicarItems(anterior ? itemsRef.current.map(p => p.id === id ? item : p) : [...itemsRef.current,item]);
     setAvisoCarrito({ nombre: item.nombre, cantidad: total });
     return true;
-  };
+  }, [bloqueado, aplicarItems]);
   const removeFromCart = id => { if (!bloqueado) aplicarItems(itemsRef.current.filter(p => p.id !== id)); };
   const refrescarPreciosCarrito = useCallback(async items => {
     const responses = await Promise.all(items.map(p => api.get(`/cervezas/${p.id}`)));

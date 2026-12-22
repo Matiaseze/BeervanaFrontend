@@ -170,3 +170,18 @@
 .bv-push button + small {margin-top:9px}
 .bv-push small + label {margin-top:6px}
 .bv-avisos-panel .bv-head {position:sticky;top:-16px;z-index:2;background:#fffaf2;padding:8px 0}
+
+.bv-avisos-panel .bv-tabs{gap:clamp(4px,2vw,14px);flex-wrap:wrap}
+.bv-avisos-panel .bv-tabs button{padding-inline:2px;font-size:clamp(.85rem,3.7vw,1rem)}
+.bv-avisos-panel .bv-aviso-card{overflow-wrap:anywhere}
+.bv-aviso-card.bv-novedad strong::before{display:none}
+.bv-aviso-acciones .bv-aviso-factura{width:100%}
+.bv-avisos-panel .bv-marcar{float:right;position:relative;display:grid;place-items:center;width:36px;height:36px;margin:-6px -5px 0 3px;border:0;border-radius:8px;background:transparent;color:#542f16}
+.bv-marcar:is(:hover,:focus-visible){background:#ffdf98}
+.bv-marcar:is(:hover,:focus-visible)::after{content:attr(aria-label);position:absolute;right:0;top:100%;z-index:1;white-space:nowrap;background:#39251a;color:white;border-radius:6px;padding:5px 9px;font-size:.84rem}
+
+.bv-icono-avisos{position:relative;display:inline-flex}
+.bv-punto-nuevo{display:inline-block;width:9px;height:9px;background:#ffbc21;border-radius:50%;box-shadow:0 0 0 1px #804700}
+.bv-icono-avisos .bv-punto-nuevo{position:absolute;right:-4px;top:-3px}
+.bv-tabs .bv-punto-nuevo{margin-left:6px;vertical-align:middle}
+.bv-dialogo-avisos{max-height:90dvh;overflow-y:auto}

@@ -25,12 +25,16 @@ export default function useHomeSelection() {
       } finally { if (alive && current === request) setLoading(false); }
     };
     load();
-    const refresh = () => { if (document.visibilityState === 'visible') load(); };
+    let retorno;
+    const refresh = () => {
+      clearTimeout(retorno);
+      if (document.visibilityState === 'visible') retorno = setTimeout(load, 100);
+    };
     const interval = setInterval(refresh, 60000);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
-      alive = false; controller.abort(); clearInterval(interval);
+      alive = false; clearTimeout(retorno); controller.abort(); clearInterval(interval);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refresh);
     };

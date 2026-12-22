@@ -1,6 +1,5 @@
 import {historyData, remember} from '../utils/consent';
 import History from './History';
-import PushRecientes from './PushRecientes';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronDown, Search, Sliders, ShoppingCart, X } from 'react-feather';
@@ -8,7 +7,8 @@ import api from '../services/api';
 import { useCart } from '../CartContext';
 import Footer from './Footer';
 import ProductImage from './ProductImage';
-import { disponible, precioVigente, filtrar, opciones, precio, texto } from '../utils/catalogo';
+import PrecioProducto from './PrecioProducto';
+import { buscaPromociones, disponible, filtrar, opciones, texto } from '../utils/catalogo';
 import './Catalogo.css';
 export default function ProductList() {
   const [products, setProducts] = useState([]);
@@ -16,6 +16,9 @@ export default function ProductList() {
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
   const [params, setParams] = useSearchParams();
+  const promocion = params.get('promocion');
+  const vigentes = !promocion && buscaPromociones(params.get('q'));
+  const [nombrePromo, setNombrePromo] = useState('');
   const restored = React.useRef(false);
   useEffect(() => {
     if (restored.current) return;
@@ -42,21 +45,38 @@ export default function ProductList() {
     const controller = new AbortController();
     setLoading(true);
     setError('');
+    setNombrePromo('');
     api.get('/cervezas', {
+      params: promocion ? { promocion } : vigentes ? { vigentes: 1 } : undefined,
       signal: controller.signal
     }).then(res => {
-      if (!Array.isArray(res.data)) throw new Error('Formato inesperado');
-      setProducts(res.data);
+      if (controller.signal.aborted) return;
+      const lista = Array.isArray(res.data) ? res.data : res.data?.productos;
+      if (!Array.isArray(lista)) throw new Error('Formato inesperado');
+      setNombrePromo(res.data.nombre || '');
+      setProducts(lista);
     }).catch(err => {
       if (!controller.signal.aborted) setError('No pudimos cargar las cervezas. Intentá nuevamente.');
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, promocion, vigentes]);
   const brands = useMemo(() => opciones(products, 'marca'), [products]);
   const styles = useMemo(() => opciones(products, 'estilo'), [products]);
   const packages = useMemo(() => [...new Set(products.map(p => p.tipo_envase).filter(Boolean))].sort(), [products]);
+
+  useEffect(() => {
+    if (!vigentes && !promocion) return;
+    const ahora = Date.now();
+    const fin = products.reduce((proximo, p) => {
+      const ms = Date.parse(p.oferta_hasta);
+      return ms > ahora ? Math.min(ms, proximo) : proximo;
+    }, Infinity);
+    if (!Number.isFinite(fin)) return;
+    const timer = setTimeout(() => setProducts(prev => prev.slice()), Math.min(fin - ahora + 5, 2147483647));
+    return () => clearTimeout(timer);
+  }, [products, vigentes, promocion]);
   const filtered = useMemo(() => filtrar(products, params), [products, params]);
   const pages = Math.max(1, Math.ceil(filtered.length / 12));
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get('pagina'), 10) || 1));
@@ -112,12 +132,11 @@ export default function ProductList() {
   const chipLabel = (key, value) => key === 'promocion' ? 'Promoción' : key === 'marca' ? brands.find(b => String(b.id) === value)?.nombre || 'Marca' : key === 'estilo' ? styles.find(s => String(s.id) === value)?.nombre || 'Estilo' : `${labels[key] || key}: ${value}${key === 'alcohol' ? '%' : ''}`;
   const count = chips.filter(([key]) => key !== 'q').length;
   return <><main className="bv-catalog">
-  <header className="bv-catalog-hero"><div className="bv-catalog-container"><span className="bv-eyebrow">Nuestra selección</span><h1>Buenas birras, sin vueltas.</h1><p>Buscá por estilo, descubrí una marca y elegí tu próxima favorita.</p></div></header>
-  <div className="bv-catalog-container"><PushRecientes /></div>
+  <header className="bv-catalog-hero"><div className="bv-catalog-container"><span className="bv-eyebrow">{promocion ? 'Promoción' : 'Nuestra selección'}</span><h1>{promocion ? nombrePromo || (loading ? 'Cargando…' : 'Cervezas en promoción') : 'Buenas birras, sin vueltas.'}</h1>{!promocion && <p>Buscá por estilo, descubrí una marca y elegí tu próxima favorita.</p>}</div></header>
   <div className="bv-catalog-container bv-catalog-layout">
    <section className="bv-toolbar" aria-label="Buscar y ordenar cervezas">
     <div className="bv-search-row">
-     <label className="bv-search"><Search size={20} aria-hidden="true" /><span className="visually-hidden">Buscar cerveza, marca o estilo</span><input type="search" placeholder="Buscar cerveza o marca" value={params.get('q') || ''} onChange={e => update('q', e.target.value)} /></label>
+     <label className="bv-search"><Search size={20} aria-hidden="true" /><span className="visually-hidden">Buscar cerveza, marca, estilo o promoción</span><input type="search" placeholder="Cerveza, marca o promoción" value={params.get('q') || ''} onChange={e => update('q', e.target.value)} /></label>
      <label className="bv-sort"><span className="visually-hidden">Ordenar productos</span><select value={params.get('orden') || 'nombre'} onChange={e => update('orden', e.target.value)}><option value="nombre">Nombre A–Z</option><option value="precio-asc">Menor precio</option><option value="precio-desc">Mayor precio</option></select></label>
     </div>
     <History products={products} search={params.get('q') || ''} choose={q => update('q',q)} />
@@ -160,7 +179,7 @@ export default function ProductList() {
       <div className="bv-product-body"><span className="bv-brand">{product.marca?.nombre}</span><h2><Link to={target} state={{
                       catalogSearch: params.toString()
                     }}>{product.nombre}</Link></h2><p className="bv-meta">{[product.estilo?.nombre, product.capacidad].filter(Boolean).join(' · ')}</p><p className="bv-tasting">{product.graduacion != null ? `${product.graduacion}% alc.` : ''}{product.ibu != null ? ` · ${product.ibu} IBU` : ''}</p>
-       <div className="bv-card-bottom"><strong>{precio(precioVigente(product))}</strong><button className="bv-primary bv-cart-button" disabled={!remaining} aria-label={`Agregar ${product.nombre} al carrito`} data-tooltip={remaining ? 'Agregar una unidad' : disponible(product) ? 'Ya agregaste las unidades disponibles' : 'Sin stock'} onClick={() => addToCart({
+       <div className="bv-card-bottom"><PrecioProducto product={product} /><button className="bv-primary bv-cart-button" disabled={!remaining} aria-label={`Agregar ${product.nombre} al carrito`} data-tooltip={remaining ? 'Agregar una unidad' : disponible(product) ? 'Ya agregaste las unidades disponibles' : 'Sin stock'} onClick={() => addToCart({
                       ...product,
                       stock: disponible(product)
                     }, 1)}><ShoppingCart size={19} /></button></div>{!remaining && <small>{disponible(product) ? 'Máximo en tu carrito' : 'Sin stock'}</small>}

@@ -7,9 +7,7 @@ import Traffic from './components/Traffic';
  * tenía que bajar y ejecutar 262 KB de CSS de Bootstrap y el JavaScript de las
  * diecisiete pantallas antes de poder dibujar ese aviso.
  *
- * El import de App.js lleva webpackPrefetch, así que este archivo se baja solo,
- * en segundo plano y con la prioridad más baja, mientras la persona lee el
- * aviso. Para cuando confirma la edad, ya está. */
+ */
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';

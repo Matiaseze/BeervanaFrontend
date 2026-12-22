@@ -19,7 +19,7 @@ const SECCIONES = [
 function Navbar() {
   const [expanded, setExpanded] = useState(false);
   const [cerrandoSesion, setCerrandoSesion] = useState(false);
-  const closeMenu = () => setExpanded(false);
+  const closeMenu = React.useCallback(() => setExpanded(false), []);
   const { cartItems, pedidosPendientes, refrescarPedidoPendiente } = useCart();
   const { isAuthenticated, logout, user } = useAuth();
   const itemCount = cartItems.reduce((sum, item) => sum + Number(item.cantidad), 0);
@@ -31,13 +31,17 @@ function Navbar() {
     refrescarPedidoPendiente();
     if (!isAuthenticated) return;
     // Reconsulta al navegar, volver de Mercado Pago o recuperar la pestaña.
+    // focus y visibilitychange suelen llegar juntos al volver a la tienda.
+    let retorno;
     const actualizar = () => {
-      if (document.visibilityState === 'visible') refrescarPedidoPendiente();
+      clearTimeout(retorno);
+      if (document.visibilityState === 'visible') retorno = setTimeout(refrescarPedidoPendiente, 100);
     };
     window.addEventListener('focus', actualizar);
     document.addEventListener('visibilitychange', actualizar);
     const intervalo = setInterval(actualizar, 60000);
     return () => {
+      clearTimeout(retorno);
       clearInterval(intervalo);
       window.removeEventListener('focus', actualizar);
       document.removeEventListener('visibilitychange', actualizar);
@@ -149,4 +153,4 @@ function Navbar() {
 }
 
 export default Navbar;
-const CampanitaPagos = lazy(() => import('./CampanitaPagos'));
+const CampanitaPagos = React.memo(lazy(() => import('./CampanitaPagos')));
